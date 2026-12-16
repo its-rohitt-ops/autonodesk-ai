@@ -1,0 +1,72 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+*.pyo
+*$py.class
+build/
+dist/
+wheels/
+*.egg-info
+pip-wheel-metadata/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Local secrets. .env.example stays committable.
+.env
+.env.*
+!.env.example
+
+# Runtime databases. Settings default to ./data/*.db.
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Test / coverage output
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+
+# Logs
+*.log
+*.out
+
+# Frontend (Phase 12)
+node_modules/
+.next/
+out/
+.turbo/
+coverage/
+
+# IDE and editor files
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.sublime-workspace
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Claude Code: track shared config only
+/.claude/*
+!/.claude/settings.json
+!/.claude/agents/
+!/.claude/skills/
+!/.claude/rules/
+!/.claude/hooks/
+.claude/settings.local.json
+.claude/transcripts/
