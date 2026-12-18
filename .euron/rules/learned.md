@@ -3,7 +3,7 @@
 
 # Learned in this project
 
-- Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest backend/tests -q 2>&1 | Select-O…` works here (passed 4x, last 2026-12-18). Use it to verify changes.
+- Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest backend/tests -q 2>&1 | Select-O…` works here (passed 6x, last 2026-12-18). Use it to verify changes.
 - Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python -m pytest backend/tests/ -v 2>&1` works here (passed 3x, last 2026-12-18). Use it to verify changes.
 - Lint / type check: `$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python -m ruff check backend/ 2>&1` works here (passed 1x, last 2026-12-18). Use it to verify changes.
 
