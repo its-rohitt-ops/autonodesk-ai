@@ -7,19 +7,13 @@ Covers the contract in ``docs/API_CONTRACT.md`` §Health: the response shapes, t
 import uuid
 
 import pytest
-from fastapi.testclient import TestClient
 
 from backend.app.core.config import Settings
 from backend.app.core.health import collect_checks, is_ready
-from backend.app.main import app
 from backend.app.middleware.request_id import resolve_request_id
 
-
-@pytest.fixture
-def client():
-    """Create a test client for the FastAPI app."""
-    with TestClient(app) as c:
-        yield c
+# `client` and `app` come from backend/tests/conftest.py (P1-3), so every test
+# module gets the same offline-pinned client without repeating the fixture.
 
 
 class TestHealthEndpoints:
