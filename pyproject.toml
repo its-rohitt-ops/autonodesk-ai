@@ -29,8 +29,23 @@ dev = [
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
+# PLAN.md: pytest uses asyncio_mode = "auto" and loop_scope = "session".
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
 testpaths = ["backend/tests"]
 pythonpath = ["."]
+# Fail on an unknown marker (typo protection) and on unraised warnings that the
+# harness explicitly treats as errors.
+addopts = "--strict-markers -ra"
+filterwarnings = [
+    "error",
+    # Third-party deprecations we cannot fix from this repo; surfaced, not fatal.
+    "default::DeprecationWarning",
+]
+markers = [
+    "slow: takes longer than a second (deselected by `make test-fast`)",
+    "integration: touches a local process or a temp database",
+]
 
 [tool.ruff]
 target-version = "py312"
