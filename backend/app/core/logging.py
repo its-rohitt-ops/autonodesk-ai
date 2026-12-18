@@ -127,6 +127,7 @@ class JsonFormatter(logging.Formatter):
                 "module",
                 "msecs",
                 "message",
+                "msg",
                 "name",
                 "pathname",
                 "process",

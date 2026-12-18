@@ -1,6 +1,6 @@
 """CloudDesk Support — FastAPI application entry point.
 
-Phase 1: settings, JSON logging, and health routes.
+Phase 1: settings, JSON logging, request-id middleware, and health routes.
 Later phases add middleware, routers, lifespan bootstrap, and the LangGraph workflow.
 """
 
@@ -10,12 +10,14 @@ import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from backend.app.core.config import get_settings
-from backend.app.core.database import check_database_health
-from backend.app.core.logging import log_context, setup_logging
+from backend.app.core.health import collect_checks, is_ready
+from backend.app.core.logging import setup_logging
+from backend.app.middleware import RequestIdMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -68,31 +70,26 @@ app.add_middleware(
     expose_headers=["X-Request-ID"],
 )
 
-
 # ── Request-ID middleware (N3) ────────────────────────────────────────────
-# Phase 1: minimal inline middleware. Phase 3 will extract this to
-# backend/app/middleware/request_id.py with full CORS ordering.
+# Order (outermost last): CORS → RequestId → RateLimit → Audit.
+# Phase 3 adds rate-limiting and audit middleware between RequestId and the app.
 
-import uuid
-
-
-@app.middleware("http")
-async def request_id_middleware(request: Request, call_next):
-    """Assign or echo X-Request-ID on every request/response."""
-    request_id = request.headers.get("X-Request-ID", str(uuid.uuid4()))
-
-    with log_context(request_id=request_id):
-        response: Response = await call_next(request)
-        response.headers["X-Request-ID"] = request_id
-        return response
+app.add_middleware(RequestIdMiddleware)
 
 
 # ── Health routes (Phase 1) ──────────────────────────────────────────────
 
+
 @app.get("/health")
 async def health() -> dict:
     """Basic health check — always 200 if the process is alive."""
-    return {"status": "ok"}
+    s = get_settings()
+    return {
+        "status": "ok",
+        "service": "clouddesk-support-api",
+        "version": "0.1.0",
+        "environment": s.ENVIRONMENT,
+    }
 
 
 @app.get("/health/live")
@@ -102,17 +99,13 @@ async def health_live() -> dict:
 
 
 @app.get("/health/ready")
-async def health_ready() -> Response:
-    """Readiness probe — checks database connectivity (stub in Phase 1)."""
-    db_ok = await check_database_health()
-    if db_ok:
-        return Response(
-            content='{"status": "ready"}',
-            status_code=200,
-            media_type="application/json",
-        )
-    return Response(
-        content='{"status": "degraded"}',
-        status_code=503,
-        media_type="application/json",
+async def health_ready() -> dict:
+    """Readiness probe — checks dependencies (configuration-level in Phase 1)."""
+    settings = get_settings()
+    checks = collect_checks(settings)
+    overall = "ready" if is_ready(checks) else "degraded"
+    status_code = 200 if overall == "ready" else 503
+    return JSONResponse(
+        {"status": overall, "checks": checks},
+        status_code=status_code,
     )

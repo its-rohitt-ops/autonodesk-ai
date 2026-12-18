@@ -32,9 +32,3 @@ async def create_tables() -> None:
     )
 
 
-async def check_database_health() -> bool:
-    """Return True if the database is reachable.
-
-    Phase 1 stub: always returns True (no I/O).
-    """
-    return True
