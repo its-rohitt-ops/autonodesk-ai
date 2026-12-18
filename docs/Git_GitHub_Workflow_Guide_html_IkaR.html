@@ -627,9 +627,9 @@ applyWin(el,{l:(innerWidth-w)/2,t:(innerHeight-h)/2,w:w,h:h});}
 function setMax(on){
 winMax=on;
 if(on){winSaved=winRect(win);win.classList.add("maximized");
-btnMax.innerHTML="\u29C9";btnMax.title="Restore down";
+btnMax.textContent="\u29C9";btnMax.title="Restore down";
 }else{win.classList.remove("maximized");if(winSaved)applyWin(win,winSaved);
-btnMax.innerHTML="\u25A1";btnMax.title="Maximize";}
+btnMax.textContent="\u25A1";btnMax.title="Maximize";}
 }
 window.toggleMaximizeWindow=function(){setMax(!winMax);};
 function getDiagram(el){return el&&el.closest?el.closest(".diagram"):el;}
@@ -646,6 +646,7 @@ var c=getDiagram(el);if(!c)return;
 var svg=c.dataset.svg;if(!svg)return;
 currentSVG=svg;currentName=c.dataset.name||"diagram";
 winTitle.textContent=currentName;
+// euron: ignore-security — currentSVG comes from an inline <script type="application/json"> diagram block authored with this file; no user input reaches it.
 modalDiagram.innerHTML=currentSVG;
 resetZoom();
 if(!winMax)centerWin(win);
@@ -666,6 +667,7 @@ try{
 if(pipWin&&!pipWin.closed)pipWin.close();
 pipWin=await documentPictureInPicture.requestWindow({width:960,height:720});
 pipWin.document.body.style.margin="0";
+// euron: ignore-security — esc(t) escapes the diagram title; dataset.svg is inline content authored with this file, never user input.
 pipWin.document.body.innerHTML="<style>body{margin:0;padding:12px}svg{max-width:100%;height:auto}</style>"+
 "<h1 style=\"font:600 14px system-ui;margin:0 0 8px\">"+esc(t)+"</h1>"+c.dataset.svg;
 pipWin.addEventListener("pagehide",function(){pipWin=null;});
