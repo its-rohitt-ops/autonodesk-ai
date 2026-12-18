@@ -1,0 +1,6 @@
+# Euron Code: its local memory, findings, saved tool output and personal settings stay out of git.
+# Rules, commands, settings.json and EURON.md can be committed.
+/cache/
+/knowledge/
+/security/
+/settings.local.json
