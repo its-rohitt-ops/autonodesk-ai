@@ -1,0 +1,27 @@
+[
+  {
+    "id": "4853c684-d6e2-52f9-af61-645d749ba576",
+    "title": "Elevated SSO login failures (SAML assertion validation)",
+    "severity": "critical",
+    "status": "investigating",
+    "affected_products": [
+      "clouddesk-collaboration",
+      "clouddesk-workspaces"
+    ],
+    "started_at": "2026-12-10T06:30:00",
+    "resolved_at": null,
+    "description": "A subset of SSO logins fail with a redirect loop since 06:30 UTC on 2026-12-10. The identity provider configuration is fine; assertion validation on our side is under investigation. Engineering has a fix in review."
+  },
+  {
+    "id": "95c084f6-44ca-5f79-8dac-224ab9d93098",
+    "title": "API rate limiter misconfiguration after gateway rollout",
+    "severity": "high",
+    "status": "resolved",
+    "affected_products": [
+      "clouddesk-api"
+    ],
+    "started_at": "2026-11-30T18:00:00",
+    "resolved_at": "2026-12-01T09:00:00",
+    "description": "A gateway rollout on 2026-11-30 briefly applied the wrong per-key request budget, causing 429 responses for well-behaved clients. Fixed and rolled out on 2026-12-01."
+  }
+]

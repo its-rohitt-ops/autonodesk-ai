@@ -1,0 +1,74 @@
+[
+  {
+    "customer_id": "d1c1e62e-20b0-55e6-8630-cd4167a64c0a",
+    "plan_tier": "free",
+    "seats": 3,
+    "monthly_price": 0.0,
+    "status": "active",
+    "started_at": "2026-01-15T00:00:00",
+    "expires_at": null
+  },
+  {
+    "customer_id": "f861e1bf-1999-5f56-aa0d-608819877706",
+    "plan_tier": "business",
+    "seats": 50,
+    "monthly_price": 2500.0,
+    "status": "active",
+    "started_at": "2026-02-01T00:00:00",
+    "expires_at": null
+  },
+  {
+    "customer_id": "52b63356-21d2-5597-bbef-20421b2186a4",
+    "plan_tier": "business",
+    "seats": 25,
+    "monthly_price": 1250.0,
+    "status": "active",
+    "started_at": "2026-03-01T00:00:00",
+    "expires_at": null
+  },
+  {
+    "customer_id": "28e2daee-c384-5153-aba1-0263102c377a",
+    "plan_tier": "enterprise",
+    "seats": 200,
+    "monthly_price": 8000.0,
+    "status": "active",
+    "started_at": "2026-04-01T00:00:00",
+    "expires_at": null
+  },
+  {
+    "customer_id": "766378c3-4ae2-54e6-8093-fb3cf8eca253",
+    "plan_tier": "pro",
+    "seats": 10,
+    "monthly_price": 150.0,
+    "status": "active",
+    "started_at": "2026-05-01T00:00:00",
+    "expires_at": null
+  },
+  {
+    "customer_id": "0592b8ba-5968-5b3b-bd62-bb6a0f73a1cd",
+    "plan_tier": "enterprise",
+    "seats": 150,
+    "monthly_price": 6000.0,
+    "status": "active",
+    "started_at": "2026-06-01T00:00:00",
+    "expires_at": null
+  },
+  {
+    "customer_id": "4cf621c4-ee42-5364-9267-9c7d88ddebc1",
+    "plan_tier": "free",
+    "seats": 5,
+    "monthly_price": 0.0,
+    "status": "active",
+    "started_at": "2026-07-01T00:00:00",
+    "expires_at": null
+  },
+  {
+    "customer_id": "42ee1004-2843-5fc7-bd0a-f1014b03afcd",
+    "plan_tier": "business",
+    "seats": 30,
+    "monthly_price": 1500.0,
+    "status": "active",
+    "started_at": "2026-08-01T00:00:00",
+    "expires_at": null
+  }
+]

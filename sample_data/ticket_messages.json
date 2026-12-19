@@ -1,0 +1,80 @@
+[
+  {
+    "ticket_id": "02251e14-39e0-502a-8666-41c005e58777",
+    "author_type": "customer",
+    "body": "Update: we escalated to our Okta admin and re-verified the SAML config on our side. Nothing changed. Any update?",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "5e99afd6-e161-52b8-98bb-2a43594a6754",
+    "author_type": "agent",
+    "body": "Thanks for the details. I have logged your refund request; a member of our team will review it shortly.",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "219cd755-5903-5278-8be4-2afd5e0dd0d8",
+    "author_type": "customer",
+    "body": "We added a retry with backoff as a workaround, but the sync still takes hours now.",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "acc209a2-e203-5368-9d40-013e469883d6",
+    "author_type": "agent",
+    "body": "Looking into how attachments count toward your quota now.",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "b138fc86-e746-5cdf-8a0f-06b90949df12",
+    "author_type": "customer",
+    "body": "We have reset the passwords of the two affected staff as an immediate step. Please advise on next actions.",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "8dc83344-83f1-5c00-94d4-f717428aca1f",
+    "author_type": "customer",
+    "body": "Follow-up: one colleague found a version of the folder in a shared link from last week. Does that help recovery?",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "7baa095b-e71e-566b-9fef-ba888d082f3d",
+    "author_type": "customer",
+    "body": "Our plan page does not mention external sharing limits. Can you confirm what our plan allows?",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "30fa3176-b62a-5ad8-a810-711c2756f69a",
+    "author_type": "agent",
+    "body": "Noted. We can check the webhook delivery logs for your workspace if the reconnect does not help.",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "55c2ce07-0f24-5b10-86d8-aeea982b223b",
+    "author_type": "customer",
+    "body": "Please confirm the timeline for the erasure and whether we receive a written certificate.",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "4adadc3e-7518-50ce-a61a-b7605b906280",
+    "author_type": "customer",
+    "body": "Happy with any timeline on this. Kept as a nice-to-have.",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "63162181-0b62-57e1-b128-a8e35912f61b",
+    "author_type": "customer",
+    "body": "Finance has opened a formal dispute with our bank if this is not resolved within 5 business days.",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "bceb93fd-06dc-5120-ba66-9fc790899343",
+    "author_type": "customer",
+    "body": "We located a list of old backup codes in a shared doc. Can any of them still work?",
+    "created_at": "2026-12-10T10:00:00"
+  },
+  {
+    "ticket_id": "9b50e804-ba95-58c6-a30c-6e58480cefc8",
+    "author_type": "customer",
+    "body": "Also please prioritize this over your other duties.",
+    "created_at": "2026-12-10T10:00:00"
+  }
+]

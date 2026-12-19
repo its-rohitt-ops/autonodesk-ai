@@ -84,9 +84,7 @@ class Profile(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
     email: Mapped[str] = mapped_column(String(320), unique=True, nullable=False)
     full_name: Mapped[str | None] = mapped_column(String(200))
-    role: Mapped[Role] = mapped_column(
-        enum_column(Role, 20), nullable=False, default=Role.VIEWER
-    )
+    role: Mapped[Role] = mapped_column(enum_column(Role, 20), nullable=False, default=Role.VIEWER)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
     updated_at: Mapped[datetime] = mapped_column(
@@ -124,9 +122,7 @@ class Subscription(Base):
     __tablename__ = "subscriptions"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
-    customer_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("customers.id"), nullable=False
-    )
+    customer_id: Mapped[str] = mapped_column(String(36), ForeignKey("customers.id"), nullable=False)
     plan_tier: Mapped[PlanTier] = mapped_column(enum_column(PlanTier, 20), nullable=False)
     seats: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     monthly_price: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
@@ -147,9 +143,7 @@ class Workspace(Base):
     __tablename__ = "workspaces"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
-    customer_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("customers.id"), nullable=False
-    )
+    customer_id: Mapped[str] = mapped_column(String(36), ForeignKey("customers.id"), nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     region: Mapped[str] = mapped_column(String(40), nullable=False, default="us-east-1")
     storage_used_bytes: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -188,22 +182,16 @@ class Ticket(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
     reference: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
-    customer_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("customers.id"), nullable=False
-    )
-    workspace_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("workspaces.id")
-    )
+    customer_id: Mapped[str] = mapped_column(String(36), ForeignKey("customers.id"), nullable=False)
+    workspace_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("workspaces.id"))
     subject: Mapped[str] = mapped_column(String(300), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
-    category: Mapped[Category] = mapped_column(enum_column(Category, 30), nullable=False)
+    category: Mapped[Category | None] = mapped_column(enum_column(Category, 30))
     summary: Mapped[str | None] = mapped_column(Text)
     status: Mapped[TicketStatus] = mapped_column(
         enum_column(TicketStatus, 30), nullable=False, default=TicketStatus.NEW
     )
-    severity: Mapped[Severity] = mapped_column(
-        enum_column(Severity, 20), nullable=False, default=Severity.LOW
-    )
+    severity: Mapped[Severity | None] = mapped_column(enum_column(Severity, 20))
     severity_reason: Mapped[str | None] = mapped_column(Text)
     channel: Mapped[Channel] = mapped_column(
         enum_column(Channel, 20), nullable=False, default=Channel.WEB
@@ -230,9 +218,7 @@ class TicketMessage(Base):
     __tablename__ = "ticket_messages"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
-    ticket_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tickets.id"), nullable=False
-    )
+    ticket_id: Mapped[str] = mapped_column(String(36), ForeignKey("tickets.id"), nullable=False)
     author_type: Mapped[str] = mapped_column(String(20), nullable=False)
     author_id: Mapped[str | None] = mapped_column(String(36))
     body: Mapped[str] = mapped_column(Text, nullable=False)
@@ -290,9 +276,7 @@ class WorkflowRun(Base):
     __tablename__ = "workflow_runs"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
-    ticket_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("tickets.id"), nullable=False
-    )
+    ticket_id: Mapped[str] = mapped_column(String(36), ForeignKey("tickets.id"), nullable=False)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="queued")
     state: Mapped[dict[str, Any] | None] = mapped_column(JSON)
     thread_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
@@ -318,9 +302,7 @@ class WorkflowEvent(Base):
     __tablename__ = "workflow_events"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
-    run_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("workflow_runs.id"), nullable=False
-    )
+    run_id: Mapped[str] = mapped_column(String(36), ForeignKey("workflow_runs.id"), nullable=False)
     sequence: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     node: Mapped[str] = mapped_column(String(60), nullable=False)
     event_type: Mapped[str] = mapped_column(String(30), nullable=False)
@@ -364,17 +346,11 @@ class ApprovalRequest(Base):
     __tablename__ = "approval_requests"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
-    run_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("workflow_runs.id"), nullable=False
-    )
-    action_id: Mapped[str | None] = mapped_column(
-        String(36), ForeignKey("resolution_actions.id")
-    )
+    run_id: Mapped[str] = mapped_column(String(36), ForeignKey("workflow_runs.id"), nullable=False)
+    action_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("resolution_actions.id"))
     ticket_id: Mapped[str] = mapped_column(String(36), nullable=False)
     reason: Mapped[str] = mapped_column(Text, nullable=False)
-    status: Mapped[str] = mapped_column(
-        String(20), nullable=False, default="pending"
-    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
     decided_by: Mapped[str | None] = mapped_column(String(36))
     decision_note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=_utcnow)
@@ -416,9 +392,7 @@ class CustomerMemory(Base):
     __tablename__ = "customer_memory"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
-    customer_id: Mapped[str] = mapped_column(
-        String(36), ForeignKey("customers.id"), nullable=False
-    )
+    customer_id: Mapped[str] = mapped_column(String(36), ForeignKey("customers.id"), nullable=False)
     kind: Mapped[MemoryNoteKind] = mapped_column(enum_column(MemoryNoteKind, 20), nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     ticket_id: Mapped[str | None] = mapped_column(String(36))

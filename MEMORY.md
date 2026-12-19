@@ -133,14 +133,14 @@ Update each row in place. Do not mark a row done from intention.
 
 | Surface | State on 2026-12-19 |
 |---|---|
-| Implemented | Phase 1 (settings, JSON logging, health, request id, offline harness, Makefile, `.env.example`). Phase 2 partial: 16 SQLAlchemy models, `database/schema.sql`, `database/rls_policies.sql`, migrations 0001-0002, `tests/unit/test_schema_parity.py` (28 tests). P2-3: `backend/app/repositories/` — `base.py` (`BaseRepository[T]` generic CRUD, flush-only, caller owns the transaction), `repositories.py` (16 repositories), facade `__init__.py`; `tests/unit/test_repositories.py` (63 tests). Not yet: `sample_data/`, `seed_service`, generated `database/seed.sql`. |
-| Validated locally | `.venv/Scripts/python.exe -m pytest -q`: 242 passed offline (63 of them in `test_repositories.py`); `ruff check` clean on the files this branch touches (pre-existing W292/E501 elsewhere are untouched). `make` is not installed on this Windows machine. The Postgres DDL, RLS and triggers have never been executed: no `psql`, Postgres, Docker or Supabase CLI exists here — parity with the models is guaranteed by tests only, not by a real database run. Repository queries were also only exercised on file-backed SQLite, never against Postgres. |
-| Not merged | P2-2 work sits on branch `feature/postgres-schema-rls`; P2-3 work sits on branch `feature/repository-layer`, both uncommitted (per the user's standing "do not commit" instruction). |
+| Implemented | Phase 1 (settings, JSON logging, health, request id, offline harness, Makefile, `.env.example`). Phase 2 complete: 16 SQLAlchemy models, `database/schema.sql`, `database/rls_policies.sql`, migrations 0001-0002, `tests/unit/test_schema_parity.py` (28 tests). P2-3: `backend/app/repositories/`. P2-4: `sample_data/` (15 KB articles, 8 customers, 13 tickets), `backend/app/services/seed_service.py` (deterministic UUID5, idempotent), `scripts/generate_seed_sql.py`, `database/seed.sql` (generated), `backend/tests/unit/test_seed_service.py` (20 tests). |
+| Validated locally | `.venv/Scripts/python.exe -m pytest backend/tests/unit -q`: 195 passed offline (20 in `test_seed_service.py`); `ruff check` + `ruff format` clean on the files this branch touches. `make` is not installed on this Windows machine. The Postgres DDL, RLS and triggers have never been executed: no `psql`, Postgres, Docker or Supabase CLI exists here — parity with the models is guaranteed by tests only, not by a real database run. Repository queries and seed bootstrap were exercised on file-backed SQLite, never against Postgres. |
+| Not merged | P2-2 work sits on branch `feature/postgres-schema-rls`; P2-3 work sits on branch `feature/repository-layer`; P2-4 work sits on branch `feature/sample-data-bootstrap`, all uncommitted (per the user's standing "do not commit" instruction). |
 | Repair | The Phase 1 merge into `development` had left `main.py`, `health.py`, `request_id.py`, `pyproject.toml`, `uv.lock` and `tests/api/test_health.py` as two spliced versions (no test could be collected). They were repaired on the Phase 2 branch to the richer design in `docs/API_CONTRACT.md`; `uv.lock` was regenerated. |
 | Cloud credentials | None used. |
 | Applied to a real account | Nothing. |
 | GitHub Actions | Workflow files are not in the repo. None have been executed. |
-| Phase plan | Phases 1 and 2 validated locally. Phases 3-13 not started. `CLAUDE.md` section 19 still says Phase 1 in progress and Phase 2 not started; update it between sessions. |
+| Phase plan | Phases 1 and 2 complete (P2-4 done). Phases 3-13 not started. `CLAUDE.md` section 19 still says Phase 1 in progress; update it between sessions. |
 
 ## Open questions from `CLAUDE.md` §20
 

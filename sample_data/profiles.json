@@ -1,0 +1,23 @@
+[
+  {
+    "id": "7029f7ff-2895-59c7-90b0-473d69374127",
+    "email": "admin@clouddesk.demo",
+    "full_name": "Ada Admin",
+    "role": "admin",
+    "is_active": true
+  },
+  {
+    "id": "81d18d49-c678-5d42-8a9b-2a30a975f85b",
+    "email": "sam.agent@clouddesk.demo",
+    "full_name": "Sam Agent",
+    "role": "agent",
+    "is_active": true
+  },
+  {
+    "id": "56441d7a-67ee-5b80-b7c6-f68ad7c6f232",
+    "email": "vic.viewer@clouddesk.demo",
+    "full_name": "Vic Viewer",
+    "role": "viewer",
+    "is_active": true
+  }
+]

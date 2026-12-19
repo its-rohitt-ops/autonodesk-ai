@@ -1,0 +1,32 @@
+[
+  {
+    "id": "085a8da8-61bb-5752-b284-8f24a6b993b8",
+    "name": "CloudDesk Collaboration",
+    "slug": "clouddesk-collaboration",
+    "description": "Team collaboration: channels, docs, tasks and shared drives for teams of any size."
+  },
+  {
+    "id": "386643bc-f793-5329-82af-4f63b5e9a1cb",
+    "name": "CloudDesk File Storage",
+    "slug": "clouddesk-file-storage",
+    "description": "Cloud file storage with versioning, sharing, external collaboration and regional workspaces."
+  },
+  {
+    "id": "729ae2c0-9fbf-584a-9531-5fd41b0c8c7c",
+    "name": "CloudDesk Billing",
+    "slug": "clouddesk-billing",
+    "description": "Seat-based subscription billing with per-plan quotas, invoices and refund workflow."
+  },
+  {
+    "id": "210a6abd-2c0d-50d4-ba06-4eaa3fc5e68c",
+    "name": "CloudDesk Workspaces",
+    "slug": "clouddesk-workspaces",
+    "description": "Multi-region workspaces with quotas, membership, roles and external sharing policies."
+  },
+  {
+    "id": "36ac73af-af96-53c1-8970-e02e7565253d",
+    "name": "CloudDesk API Access",
+    "slug": "clouddesk-api",
+    "description": "REST API with API keys, rate limits and webhooks for automation and integrations."
+  }
+]

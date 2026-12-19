@@ -1,0 +1,74 @@
+[
+  {
+    "id": "d1c1e62e-20b0-55e6-8630-cd4167a64c0a",
+    "external_id": "ext-customer-001",
+    "name": "GreenField Analytics",
+    "email": "admin@greenfield-analytics.example",
+    "company": "GreenField Analytics",
+    "plan_tier": "free",
+    "is_enterprise": false
+  },
+  {
+    "id": "f861e1bf-1999-5f56-aa0d-608819877706",
+    "external_id": "ext-customer-002",
+    "name": "Acme Corp",
+    "email": "admin@acme.example",
+    "company": "Acme Corp",
+    "plan_tier": "business",
+    "is_enterprise": true
+  },
+  {
+    "id": "52b63356-21d2-5597-bbef-20421b2186a4",
+    "external_id": "ext-customer-003",
+    "name": "Quantum Labs",
+    "email": "admin@quantumlabs.example",
+    "company": "Quantum Labs",
+    "plan_tier": "business",
+    "is_enterprise": false
+  },
+  {
+    "id": "28e2daee-c384-5153-aba1-0263102c377a",
+    "external_id": "ext-customer-004",
+    "name": "Northern Star Consulting",
+    "email": "admin@northernstar.example",
+    "company": "Northern Star Consulting",
+    "plan_tier": "enterprise",
+    "is_enterprise": true
+  },
+  {
+    "id": "766378c3-4ae2-54e6-8093-fb3cf8eca253",
+    "external_id": "ext-customer-005",
+    "name": "Velora Technologies",
+    "email": "admin@velora.example",
+    "company": "Velora Technologies",
+    "plan_tier": "pro",
+    "is_enterprise": false
+  },
+  {
+    "id": "0592b8ba-5968-5b3b-bd62-bb6a0f73a1cd",
+    "external_id": "ext-customer-006",
+    "name": "Beacon Health",
+    "email": "admin@beaconhealth.example",
+    "company": "Beacon Health",
+    "plan_tier": "enterprise",
+    "is_enterprise": true
+  },
+  {
+    "id": "4cf621c4-ee42-5364-9267-9c7d88ddebc1",
+    "external_id": "ext-customer-007",
+    "name": "Pinewood Education",
+    "email": "admin@pinewood-education.example",
+    "company": "Pinewood Education",
+    "plan_tier": "free",
+    "is_enterprise": false
+  },
+  {
+    "id": "42ee1004-2843-5fc7-bd0a-f1014b03afcd",
+    "external_id": "ext-customer-008",
+    "name": "Pinnacle Software",
+    "email": "admin@pinnacle-software.example",
+    "company": "Pinnacle Software",
+    "plan_tier": "business",
+    "is_enterprise": false
+  }
+]
