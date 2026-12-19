@@ -1,0 +1,83 @@
+[
+  {
+    "reference": "CD-0901",
+    "category": "login_issue",
+    "subject": "Password reset email never arrives",
+    "resolution_summary": "Mail-delivery provider filtered reset mails for the customer domain; added the domain to the sender allowlist and resent the reset.",
+    "root_cause": "Third-party mail filtering",
+    "kb_articles": [
+      "password-reset-guide",
+      "sso-saml-troubleshooting"
+    ],
+    "resolved_at": "2026-09-14T15:00:00"
+  },
+  {
+    "reference": "CD-0902",
+    "category": "billing",
+    "subject": "Invoice shows charge after seat downgrade",
+    "resolution_summary": "Confirmed the downgrade effective date; prorated credit issued for the partial period by billing with approval.",
+    "root_cause": "Proration timing",
+    "kb_articles": [
+      "billing-invoices-faq"
+    ],
+    "resolved_at": "2026-09-28T11:30:00"
+  },
+  {
+    "reference": "CD-0903",
+    "category": "api_failure",
+    "subject": "429 responses below documented rate limit",
+    "resolution_summary": "Customer burst-parallelized a sync job; advised exponential backoff per the rate-limit guide and raised the per-key budget after review.",
+    "root_cause": "Client burst beyond per-key budget",
+    "kb_articles": [
+      "api-rate-limits"
+    ],
+    "resolved_at": "2026-10-06T09:45:00"
+  },
+  {
+    "reference": "CD-0904",
+    "category": "storage_quota",
+    "subject": "Quota error while dashboard shows low usage",
+    "resolution_summary": "Version history counted toward quota; explained counting rules and cleaned old versions to free space.",
+    "root_cause": "Version history counting",
+    "kb_articles": [
+      "storage-quotas"
+    ],
+    "resolved_at": "2026-10-19T14:20:00"
+  },
+  {
+    "reference": "CD-0905",
+    "category": "integration",
+    "subject": "Webhooks stop firing without error",
+    "resolution_summary": "Reconnect refreshed the webhook signing secret after a key rotation; delivery resumed.",
+    "root_cause": "Stale signing secret",
+    "kb_articles": [
+      "integrations-webhooks",
+      "api-rate-limits"
+    ],
+    "resolved_at": "2026-11-02T16:00:00"
+  },
+  {
+    "reference": "CD-0906",
+    "category": "workspace_permissions",
+    "subject": "Member cannot see shared folder",
+    "resolution_summary": "Folder inherited an external-sharing block; adjusted the workspace sharing policy and re-shared the folder.",
+    "root_cause": "Inherited sharing policy",
+    "kb_articles": [
+      "external-sharing",
+      "workspace-roles"
+    ],
+    "resolved_at": "2026-11-11T10:15:00"
+  },
+  {
+    "reference": "CD-0907",
+    "category": "login_issue",
+    "subject": "MFA lockout after failed attempts",
+    "resolution_summary": "Verified account ownership, unlocked the account and issued fresh backup codes; documented the recovery path.",
+    "root_cause": "MFA lockout policy",
+    "kb_articles": [
+      "mfa-recovery",
+      "password-reset-guide"
+    ],
+    "resolved_at": "2026-11-20T13:05:00"
+  }
+]

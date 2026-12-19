@@ -30,10 +30,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # 1. Configure structured JSON logging
     setup_logging(level=settings.LOG_LEVEL, fmt=settings.LOG_FORMAT)
 
-    # 2. Initialise database (stub in Phase 1, full SQLAlchemy in Phase 2)
-    from backend.app.core.database import create_tables
+    # 2. Initialise database: create tables, then load demo data when empty
+    from backend.app.core.database import bootstrap_demo_data, create_tables
 
     await create_tables()
+    await bootstrap_demo_data()
 
     logger.info(
         "CloudDesk backend starting",

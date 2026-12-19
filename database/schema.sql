@@ -134,16 +134,17 @@ CREATE TABLE IF NOT EXISTS tickets (
     workspace_id     varchar(36)  REFERENCES workspaces (id),
     subject          varchar(300) NOT NULL,
     body             text         NOT NULL,
-    category         varchar(30)  NOT NULL,
+    category         varchar(30),
     summary          text,
     status           varchar(30)  NOT NULL DEFAULT 'new',
-    severity         varchar(20)  NOT NULL DEFAULT 'low',
+    severity         varchar(20),
     severity_reason  text,
     channel          varchar(20)  NOT NULL DEFAULT 'web',
     incident_id      varchar(36)  REFERENCES incidents (id),
     created_at       timestamp    NOT NULL DEFAULT now(),
     updated_at       timestamp    NOT NULL DEFAULT now(),
-    -- The ten categories, exactly, per CLAUDE.md §5.
+    -- Tickets start with no category/severity (the workflow sets them, F2/F3);
+    -- Postgres CHECK passes for NULL, so both columns may be null until classified.
     CONSTRAINT ck_tickets_category CHECK (category IN (
         'login_issue', 'billing', 'api_failure', 'workspace_permissions',
         'storage_quota', 'integration', 'feature_request', 'account', 'security', 'other')),

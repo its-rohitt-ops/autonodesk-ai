@@ -1,0 +1,65 @@
+[
+  {
+    "id": "f9df64d1-14e9-5a85-a662-09bd875edc7a",
+    "customer_id": "f861e1bf-1999-5f56-aa0d-608819877706",
+    "name": "Main Workspace",
+    "region": "us-east-1",
+    "storage_used_bytes": 45000000000,
+    "storage_quota_bytes": 100000000000,
+    "is_active": true
+  },
+  {
+    "id": "d6248c02-c4fa-539f-ba40-29ae34d54781",
+    "customer_id": "f861e1bf-1999-5f56-aa0d-608819877706",
+    "name": "Dev Sandbox",
+    "region": "us-west-2",
+    "storage_used_bytes": 5000000000,
+    "storage_quota_bytes": 20000000000,
+    "is_active": true
+  },
+  {
+    "id": "20221837-0cb5-5002-bcfe-5796707294c4",
+    "customer_id": "52b63356-21d2-5597-bbef-20421b2186a4",
+    "name": "Research Lab",
+    "region": "us-east-1",
+    "storage_used_bytes": 12000000000,
+    "storage_quota_bytes": 50000000000,
+    "is_active": true
+  },
+  {
+    "id": "bb67a285-7775-52ff-90c3-44f9df950042",
+    "customer_id": "28e2daee-c384-5153-aba1-0263102c377a",
+    "name": "Client Portal",
+    "region": "eu-west-1",
+    "storage_used_bytes": 80000000000,
+    "storage_quota_bytes": 200000000000,
+    "is_active": true
+  },
+  {
+    "id": "0feaf1e2-3498-588c-8cff-bfe7d817dc34",
+    "customer_id": "766378c3-4ae2-54e6-8093-fb3cf8eca253",
+    "name": "Engineering Hub",
+    "region": "us-east-1",
+    "storage_used_bytes": 20000000000,
+    "storage_quota_bytes": 50000000000,
+    "is_active": true
+  },
+  {
+    "id": "44016241-a585-5b90-a33c-8eca99e68a4d",
+    "customer_id": "0592b8ba-5968-5b3b-bd62-bb6a0f73a1cd",
+    "name": "Patient Data",
+    "region": "us-east-1",
+    "storage_used_bytes": 90000000000,
+    "storage_quota_bytes": 150000000000,
+    "is_active": true
+  },
+  {
+    "id": "7611c8d8-89e3-59c0-a740-a13908211bf6",
+    "customer_id": "42ee1004-2843-5fc7-bd0a-f1014b03afcd",
+    "name": "Product Dev",
+    "region": "eu-west-1",
+    "storage_used_bytes": 15000000000,
+    "storage_quota_bytes": 60000000000,
+    "is_active": true
+  }
+]
