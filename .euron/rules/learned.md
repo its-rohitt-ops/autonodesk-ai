@@ -6,6 +6,7 @@
 - Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest backend/tests -q 2>&1 | Select-O…` works here (passed 6x, last 2026-12-18). Use it to verify changes.
 - Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python -m pytest backend/tests/ -v 2>&1` works here (passed 3x, last 2026-12-18). Use it to verify changes.
 - Lint / type check: `$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python -m ruff check backend/ 2>&1` works here (passed 1x, last 2026-12-18). Use it to verify changes.
+- Lint / type check: `cd D:\agentic_projects\autonodesk-ai; Write-Output "=== python -m uvicorn ==="; .venv\Scripts\python.exe -m uvicorn --v…` works here (passed 1x, last 2026-12-19). Use it to verify changes.
 
 ## Security (Euron Code's quick scan, .euron/security/assessment.md)
 - This code base has had: html inserted without escaping (xss) (SEC050). Render text, or sanitise the HTML (DOMPurify / bleach) before inserting it. Do not add more; fix the existing ones when you touch those files.
