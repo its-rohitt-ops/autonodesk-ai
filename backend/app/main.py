@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from backend.app.core.config import get_settings
 from backend.app.core.health import collect_checks, is_ready
 from backend.app.core.logging import setup_logging
-from backend.app.middleware import RequestIdMiddleware
+from backend.app.middleware import AuditMiddleware, RateLimitMiddleware, RequestIdMiddleware
 
 logger = logging.getLogger(__name__)
 
@@ -71,11 +71,19 @@ app.add_middleware(
     expose_headers=["X-Request-ID"],
 )
 
-# ── Request-ID middleware (N3) ────────────────────────────────────────────
+# ── Inbound middleware ────────────────────────────────────────────────
 # Order (outermost last): CORS → RequestId → RateLimit → Audit.
-# Phase 3 adds rate-limiting and audit middleware between RequestId and the app.
+# These are applied in reverse order: last added is outermost.
 
+app.add_middleware(AuditMiddleware)
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestIdMiddleware)
+
+# ── Routers (Phase 3: auth) ──────────────────────────────────────────
+
+from backend.app.api.auth import router as auth_router
+
+app.include_router(auth_router)
 
 
 # ── Health routes (Phase 1) ──────────────────────────────────────────────

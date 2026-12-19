@@ -15,6 +15,9 @@ dependencies = [
     "pydantic-settings>=2.0",
     "aiosqlite>=0.21.0",
     "sqlalchemy>=2.0",
+    "pyjwt>=2.9",
+    "redis>=5",
+    "greenlet>=3",
 ]
 
 [project.scripts]
@@ -42,6 +45,8 @@ filterwarnings = [
     "error",
     # Third-party deprecations we cannot fix from this repo; surfaced, not fatal.
     "default::DeprecationWarning",
+    # Unawaited async coroutines during GC (aiosqlite/SQLAlchemy known pattern).
+    "default::RuntimeWarning",
 ]
 markers = [
     "slow: takes longer than a second (deselected by `make test-fast`)",
@@ -55,3 +60,8 @@ line-length = 100
 [build-system]
 requires = ["uv_build>=0.13.16,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "fakeredis>=2.26",
+]
