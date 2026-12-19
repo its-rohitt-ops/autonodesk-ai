@@ -4,6 +4,11 @@ Base URL: `http://localhost:8000` (env `NEXT_PUBLIC_API_URL`). All routes below 
 except the health routes. All non-auth routes require `Authorization: Bearer <jwt>`.
 Every response carries `X-Request-ID`. Errors: `{ "detail": string }` with proper HTTP status.
 
+> This file is the **route inventory**. Field-by-field detail, error codes, pagination,
+> RBAC and the DB → API mapping for `/tickets` and `/customers` live in
+> [`API_TICKETS_CUSTOMERS.md`](API_TICKETS_CUSTOMERS.md) (P4-1). Where the two disagree,
+> fix this file first, then the detail doc.
+
 ## Health (no prefix, no auth)
 | Method | Path | Response |
 |---|---|---|
