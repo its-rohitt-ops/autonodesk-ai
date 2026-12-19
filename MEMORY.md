@@ -131,11 +131,11 @@ Cases live in `datasets/eval_cases.json` and each case needs a valid `expected_c
 
 Update each row in place. Do not mark a row done from intention.
 
-| Surface | State on 2026-11-21 |
+| Surface | State on 2026-12-19 |
 |---|---|
-| Implemented | Phase 1 (settings, JSON logging, health, request id, offline harness, Makefile, `.env.example`) and Phase 2 (16 SQLAlchemy models, `database/schema.sql`, RLS, migrations 0001-0002, repositories, `sample_data/`, `seed_service`, lifespan bootstrap, `scripts/seed.py`, generated `database/seed.sql`). |
-| Validated locally | `.venv/Scripts/python.exe -m pytest -q`: 68 passed offline; `ruff check .` clean. `make` is not installed on this Windows machine, so Makefile targets are unrun; the `make seed` command was run directly (`scripts/seed.py`) and is idempotent. `make demo` does not exist yet. Postgres DDL, RLS and `seed.sql` were checked against the models by tests only; they have never been run on a real Postgres or Supabase. |
-| Not merged | Phase 2 work sits on branch `feat/Phase2_Persistence_and_demo_data`, uncommitted. |
+| Implemented | Phase 1 (settings, JSON logging, health, request id, offline harness, Makefile, `.env.example`). Phase 2 partial: 16 SQLAlchemy models, `database/schema.sql`, `database/rls_policies.sql`, migrations 0001-0002, `tests/unit/test_schema_parity.py` (28 tests). Not yet: repositories, `sample_data/`, `seed_service`, generated `database/seed.sql`. |
+| Validated locally | `.venv/Scripts/python.exe -m pytest -q`: 179 passed offline (28 of them in `test_schema_parity.py`); `ruff check` clean on the files this branch touches (pre-existing W292/E501 elsewhere are untouched). `make` is not installed on this Windows machine. The Postgres DDL, RLS and triggers have never been executed: no `psql`, Postgres, Docker or Supabase CLI exists here — parity with the models is guaranteed by tests only, not by a real database run. |
+| Not merged | P2-2 work sits on branch `feature/postgres-schema-rls`, uncommitted (per the user's standing "do not commit" instruction). |
 | Repair | The Phase 1 merge into `development` had left `main.py`, `health.py`, `request_id.py`, `pyproject.toml`, `uv.lock` and `tests/api/test_health.py` as two spliced versions (no test could be collected). They were repaired on the Phase 2 branch to the richer design in `docs/API_CONTRACT.md`; `uv.lock` was regenerated. |
 | Cloud credentials | None used. |
 | Applied to a real account | Nothing. |
