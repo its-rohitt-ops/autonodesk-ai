@@ -33,6 +33,17 @@ Durable facts for this repository. `CLAUDE.md` wins if this file drifts. Update 
 - 2026-12-19 - Phase 3 (P3-2): `POST /api/v1/auth/demo-login` (only when `DEMO_MODE=true`) picks one of the three hard-coded demo profiles (admin/agent/viewer from `sample_data/profiles.json`) by optional `email`/`role` and returns an 8h HS256 token; `GET /api/v1/auth/me` requires any authenticated profile. Router in `backend/app/api/auth.py`.
 - 2026-12-19 - Phase 3 (N2/P3-3): `core/redis.py` returns a cached Redis client — `fakeredis.FakeRedis` when `USE_FAKE_REDIS=true` or `REDIS_URL` is empty, else a real `redis.Redis`. `RateLimitMiddleware` keeps a per-minute fixed window per client IP (`ratelimit:<ip>:<minute>`, 120 s TTL) using `RATE_LIMIT_PER_MINUTE` (default 120); over the limit it returns 429 with `Retry-After` and `X-RateLimit-*` headers.
 - 2026-12-19 - Phase 3 (N6/P3-4): middleware order (outermost last) is CORS → RequestId → RateLimit → Audit. `AuditMiddleware` logs (structured JSON, logger `audit`) every POST/PUT/PATCH/DELETE with actor_id (decoded from the JWT `sub`, unverified), action, resource_type/resource_id (path segments), request_id, status_code and duration_ms. Phase 3 logs only; DB persistence of `audit_logs` arrives in a later phase.
+- 2026-12-19 - Phase 4 (P4-1): the ticket and customer contract is a separate doc,
+`docs/API_TICKETS_CUSTOMERS.md`; `docs/API_CONTRACT.md` stays the route inventory and
+links to it. Contract-only phase: no router code yet (P4-2/P4-3 implement it).
+Key rulings: `{id}` matches uuid **or** reference (`CD-1001`); bad enums give **400**
+(not FastAPI's 422) so every error is one `detail` string; `POST /tickets` never
+starts the workflow (202 comes only from `/run`); duplicate `/run` is **409** when the
+latest run is `waiting_for_approval` or `running` — specified in P4-1, enforced in
+Phase 10; DB vocabulary differs from wire vocabulary on purpose (`reference` →
+`ticket_number`, `author_type` → `role`, `is_internal` → `internal`, `kind` →
+`memory_type`, `monthly_price` → `mrr`, `expires_at` → `renews_at`) and the mapping
+table in that doc is the only place they meet. `page_size` is clamped to 100.
 - 2026-12-19 - Phase 3: pytest `filterwarnings` now allows `default::RuntimeWarning` because `seed_service.py` leaks an unawaited `AsyncSession.scalar` coroutine at bootstrap (pre-existing; not Phase 3 code). Full suite: 316 tests.
 
 ## Roles
@@ -145,7 +156,7 @@ Update each row in place. Do not mark a row done from intention.
 | Cloud credentials | None used. |
 | Applied to a real account | Nothing. |
 | GitHub Actions | Workflow files are not in the repo. None have been executed. |
-| Phase plan | Phases 1, 2 and 3 complete (P3-4 done). Phases 4-13 not started. `CLAUDE.md` section 19 still says Phase 1 in progress; update it between sessions. |
+| Phase plan | Phases 1, 2 and 3 complete (P3-4 done). Phase 4 started: P4-1 complete — `docs/API_TICKETS_CUSTOMERS.md` (field-by-field `/tickets` + `/customers` contract, RBAC matrix, DB→API mapping, 16 implied tests); P4-2/P4-3 not started. Phases 5-13 not started. `CLAUDE.md` section 19 still says Phase 1 in progress; update it between sessions. |
 
 ## Open questions from `CLAUDE.md` §20
 
