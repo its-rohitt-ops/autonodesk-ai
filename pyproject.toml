@@ -18,6 +18,7 @@ dependencies = [
     "pyjwt>=2.9",
     "redis>=5",
     "greenlet>=3",
+    "rank-bm25>=0.2.2",
 ]
 
 [project.scripts]

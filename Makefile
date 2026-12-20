@@ -82,7 +82,7 @@ test-fast: ## Run the test suite without slow-marked tests
 
 # ── lint ────────────────────────────────────────────────────────────────────
 lint: ## Check the codebase with ruff
-	$(PY) -m ruff check backend
+	$(PY) -m ruff check backend rag
 
 # `ruff check --fix` applies the lint rules the project enforces. `ruff format`
 # is deliberately not here: it would rewrite files this branch never touched,
@@ -105,8 +105,7 @@ seed: ## [Phase 2] Load sample data into the database
 	@exit 1
 
 ingest: ## [Phase 5] Chunk and index the knowledge base
-	@echo "ingest: not implemented yet — Phase 5 (P5-4 rag-ingest-api)."
-	@exit 1
+	$(PY) -m rag.ingest --data-dir $(or $(SAMPLE_DATA_DIR),sample_data)
 
 demo: ## [Phase 10] Run the CD-1002 refund demo (pauses for approval)
 	@echo "demo: not implemented yet — Phase 10 (P11-5 demo-approval-escalation)."
