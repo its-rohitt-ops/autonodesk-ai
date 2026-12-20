@@ -79,11 +79,13 @@ app.add_middleware(AuditMiddleware)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestIdMiddleware)
 
-# ── Routers (Phase 3: auth) ──────────────────────────────────────────
+# ── Routers (Phase 3: auth · Phase 4: tickets) ─────────────────────────────
 
 from backend.app.api.auth import router as auth_router
+from backend.app.api.tickets import router as tickets_router
 
 app.include_router(auth_router)
+app.include_router(tickets_router)
 
 
 # ── Health routes (Phase 1) ──────────────────────────────────────────────

@@ -12,7 +12,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import create_engine, select
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import Session
 
@@ -22,6 +22,7 @@ from backend.app.models.entities import Base, Customer, Ticket
 logger = logging.getLogger(__name__)
 
 _engine: Any = None
+_sync_engine: Any = None
 
 
 def get_engine() -> Any:
@@ -31,6 +32,37 @@ def get_engine() -> Any:
         settings = get_settings()
         _engine = create_async_engine(settings.DATABASE_URL, future=True)
     return _engine
+
+
+def reset_sync_engine() -> None:
+    """Drop the process-wide sync engine (and dispose it if alive).
+
+    The test lifecycle swaps ``DATABASE_URL`` per test, so the cached engine
+    must not outlive one test — see ``backend/tests/conftest.py``.
+    """
+    global _sync_engine
+    if _sync_engine is not None:
+        _sync_engine.dispose()
+        _sync_engine = None
+
+
+def get_sync_engine() -> Any:
+    """Return the process-wide sync engine, creating it on first use.
+
+    Routes that run synchronous business logic (Phase 4 ticket service and
+    repositories) call ``run_in_threadpool`` around a sync session on this
+    engine.  ``engine.sync_engine`` on an ``AsyncEngine`` does **not** work
+    inside an ``async def`` route: the greenlet-based sync IO raises
+    ``MissingGreenlet``.  For ``sqlite+aiosqlite://`` URLs the ``sqlite+aiosqlite``
+    driver suffix is stripped; Postgres URLs are identical for both dialects.
+    """
+    global _sync_engine
+    if _sync_engine is None:
+        url = get_settings().DATABASE_URL
+        if url.startswith("sqlite+aiosqlite"):
+            url = url.replace("sqlite+aiosqlite", "sqlite", 1)
+        _sync_engine = create_engine(url, future=True)
+    return _sync_engine
 
 
 async def create_tables() -> None:
@@ -68,4 +100,11 @@ def is_database_empty(session: Session) -> bool:
     return not customers and not tickets
 
 
-__all__ = ["bootstrap_demo_data", "create_tables", "get_engine", "is_database_empty"]
+__all__ = [
+    "bootstrap_demo_data",
+    "create_tables",
+    "get_engine",
+    "get_sync_engine",
+    "is_database_empty",
+    "reset_sync_engine",
+]
