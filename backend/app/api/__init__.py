@@ -5,5 +5,6 @@ workflows, knowledge, approvals, escalations, agents, audit.
 """
 
 from backend.app.api.auth import router as auth_router
+from backend.app.api.tickets import router as tickets_router
 
-__all__ = ["auth_router"]
+__all__ = ["auth_router", "tickets_router"]
