@@ -49,6 +49,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     yield
 
     # Shutdown
+    from backend.app.core.database import get_engine
+
+    engine = get_engine()
+    engine.dispose()
     logger.info("CloudDesk backend shutting down")
 
 
@@ -79,13 +83,15 @@ app.add_middleware(AuditMiddleware)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestIdMiddleware)
 
-# ── Routers (Phase 3: auth · Phase 4: tickets) ─────────────────────────────
+# ── Routers (Phase 3: auth · Phase 4: tickets, customers) ──────────────
 
 from backend.app.api.auth import router as auth_router
+from backend.app.api.customers import router as customers_router
 from backend.app.api.tickets import router as tickets_router
 
 app.include_router(auth_router)
 app.include_router(tickets_router)
+app.include_router(customers_router)
 
 
 # ── Health routes (Phase 1) ──────────────────────────────────────────────

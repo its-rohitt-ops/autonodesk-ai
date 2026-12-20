@@ -238,6 +238,35 @@ agree without ever talking to each other.
 
 ---
 
+## Piece 6 — From menu to kitchen: the code we then built
+
+Once the menu was agreed, we hired the "chefs" — the code that actually answers the
+questions. Two tasks, each with its own branch and its own pull request:
+
+**P4-2 — the ticket counter** (`tickets.py` + `ticket_service.py`). You can now list
+the queue, pull up any ticket by its number *or* its machine id, and create a new
+ticket. Everything it returns matches the menu field for field. The 18 tests written
+against the ticket menu all pass.
+
+**P4-3 — the customer counter** (`customers.py` + `customer_service.py`). You can
+list customers with a search box across name, email and company, and pull up one
+customer's full picture — their plan, their workspace, their recent tickets, and our
+memory notes about them — in **one** request. A viewer can look; everyone needs a
+badge; a bad id gets the same one-sentence "not found" as everything else. 18 more
+tests.
+
+The important part: **the code was checked against the menu, not rewritten from
+scratch.** Same error shape, same page size cap, same field names. That's what the
+contract bought us — when the chefs built the kitchen, nobody renegotiated the menu.
+
+```text
+  The contract (P4-1)          →  agreed, written, immutable
+  The ticket kitchen (P4-2)    →  built, 54 tests pass together
+  The customer kitchen (P4-3)  →  built, 18 more tests pass
+```
+
+---
+
 ## What Phase 4 gives us
 
 | Before Phase 4 | After Phase 4 |
@@ -248,6 +277,7 @@ agree without ever talking to each other.
 | Database words leaking into the screen | A written translation table |
 | "Should creating a ticket run the AI?" — unresolved | Decided: no. Two deliberate steps. |
 | "What if someone runs the AI twice?" — unresolved | Decided: refused with 409, explained |
+| The contract was paper | Paper became working endpoints — tickets and customers, tested |
 
 ---
 
@@ -258,13 +288,15 @@ agree without ever talking to each other.
 - **7** ticket statuses, **4** severity levels, **4** arrival channels.
 - **100** — the maximum number of items any single request can ask for.
 - **1** sentence per error, in a field called `detail`. Always.
-- **16** tests this contract implies, written down before any code exists.
-- **0** lines of router code — this phase was the contract, on purpose.
+- **16** tests the contract implied, written down before any code existed.
+- **12 routes now live** — the ticket API (P4-2) and the customer API (P4-3) are built
+  and tested: **54 API tests** cover the two resource routers alone.
 
 ---
 
 ## One-sentence summary
 
 Phase 4 wrote down, field by field, every question the support platform will answer
-and every way it can say "no" — so that the backend and the screen, built weeks apart
+and every way it can say "no" — then built the first two answers (tickets and
+customers) exactly as written — so that the backend and the screen, built weeks apart
 by different people, will agree without ever having to negotiate.

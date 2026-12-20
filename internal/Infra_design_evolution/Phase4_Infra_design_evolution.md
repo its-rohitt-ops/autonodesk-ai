@@ -440,7 +440,7 @@ no network, and why the recruiter's demo needs no cloud account.
 
 ## Complete infrastructure diagram (end of Phase 4)
 
-Solid = built. Dashed = specified by P4-1, built in P4-2/P4-3 or later.
+All boxes are **built** (P4-1 contract, P4-2 tickets, P4-3 customers).
 
 ```mermaid
 graph TD
@@ -451,8 +451,8 @@ graph TD
 
         subgraph Routes["Routers under /api/v1"]
             AR["auth<br/>(built, P3-2)"]
-            TK["tickets<br/>(P4-2)"]
-            CU["customers<br/>(P4-3)"]
+            TK["tickets<br/>(built, P4-2)"]
+            CU["customers<br/>(built, P4-3)"]
         end
 
         SEC["require_role<br/>(built, P3-1)"]
@@ -473,10 +473,6 @@ graph TD
     REPO --> DB
     MW --> REDIS
     SEC --> DB
-
-    style TK stroke-dasharray: 5 5
-    style CU stroke-dasharray: 5 5
-    style SVC stroke-dasharray: 5 5
 ```
 
 ### Component wiring summary
@@ -486,10 +482,10 @@ graph TD
 | Middleware stack | `middleware/` | Built (P3) | App |
 | Auth router | `api/auth.py` | Built (P3-2) | `require_role`, `Profile` repo |
 | Health routes | `main.py` | Built (P1-2) | `core/health.py` |
-| Tickets router | `api/tickets.py` | **P4-2** | `require_role`, ticket service |
-| Customers router | `api/customers.py` | **P4-3** | `require_role`, customer service |
-| Ticket service | `services/ticket_service.py` | **P4-2** | Ticket + TicketMessage repos |
-| Customer service | `services/customer_service.py` | **P4-3** | Customer, Subscription, Workspace, Memory repos |
+| Tickets router | `api/tickets.py` | **Built (P4-2)** | `require_role`, ticket service |
+| Customers router | `api/customers.py` | **Built (P4-3)** | `require_role`, customer service |
+| Ticket service | `services/ticket_service.py` | **Built (P4-2)** | Ticket + TicketMessage repos |
+| Customer service | `services/customer_service.py` | **Built (P4-3)** | Customer, Subscription, Workspace, Memory repos |
 | Repositories | `repositories/repositories.py` | Built (P2-3) | SQLAlchemy session |
 | Session factory | `core/database.py` | Built (P2-1) | Engine → SQLite/Postgres |
 | Redis client | `core/redis.py` | Built (P3-3) | Real Redis / fakeredis |
