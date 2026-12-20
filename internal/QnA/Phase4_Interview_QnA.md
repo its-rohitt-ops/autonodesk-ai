@@ -400,3 +400,76 @@ commit) and the phase exit criterion (all three written together). The honest ri
 that both depend on discipline, not tooling — there's no CI check that
 `API_TICKETS_CUSTOMERS.md` matches `schemas/ticket.py`. Adding one, a test that diffs
 the contract's TypeScript blocks against the Pydantic models, would be the next step.
+
+---
+
+## Customer API implementation (P4-3)
+
+### Q: Why are the customer endpoints read-only?
+
+**A:** Because the contract says so (§4), and because that's the right boundary for v1.
+Customer data — name, email, plan, workspace — is **reference data**. It doesn't change
+often, it doesn't cost money to read, and a viewer should be able to see it. The
+mutations that matter (create, update, delete a customer) belong to the CRM integration
+in Phase 11, not to the support API.
+
+The ticket endpoints, by contrast, have mutations (create, run workflow, approve) that
+touch money or accounts, so those need `Role.AGENT` and some need the `human_approval`
+gate. Customers don't. `require_role(Role.VIEWER)` on both routes is the correct,
+simplest guard.
+
+---
+
+### Q: Why does `customer_service.py` use a sync session instead of an async one?
+
+**A:** Because the business logic is synchronous, and wrapping a sync function in
+`run_in_threadpool` is simpler and less error-prone than making every repository method
+async. The ticket service does the same thing (`ticket_service.py` uses
+`Session(get_sync_engine())` inside `run_in_threadpool`).
+
+The alternative — async all the way down — would require changing 14 repository methods
+from sync to async, which is a large diff for no functional gain at this scale. The
+contract doesn't care how the database is queried; it cares what the response looks
+like.
+
+---
+
+### Q: Why 400 instead of FastAPI's default 422?
+
+**A:** Because the contract (§5) requires the error shape `{"detail": "message"}` for
+every error, and FastAPI's default 422 returns `{"detail": [{"loc": [...], "msg": "..."}]}`
+— a list of objects, not a string. The frontend would need two parsers.
+
+So the customer service validates inputs by hand (page ≥ 1, page_size ≥ 1, search length
+≤ 200) and raises a `CustomerServiceError` with a plain message and the status code.
+The route catches it and returns a `JSONResponse(status_code=400, content={"detail": str(e)})`.
+Same shape as every other error in the system.
+
+---
+
+### Q: What's the "customer detail" response, and why is it one request?
+
+**A:** `GET /api/v1/customers/{id}` returns the customer's core fields **plus** their
+subscription, their workspace, their 5 most recent tickets, and up to 20 memory notes —
+all in one response. The contract promises this (§4.2) so the frontend's "who am I
+talking to?" panel doesn't need four separate calls and a loading spinner per section.
+
+The implementation loads everything in one `get_customer_detail()` call: it fetches the
+customer, then the subscription, workspace, tickets and memory notes in sequence (not
+parallel — the data volume is small and the demo is single-user). In production you'd
+use `asyncio.gather` or a join; the contract doesn't care how it's assembled, only that
+it's one response.
+
+---
+
+### Q: How does customer search work?
+
+**A:** Case-insensitive `LIKE` across `name`, `email`, and `company`. The search string
+is lowercased, the column values are lowercased, and the match is `%term%`. This is a
+sequential scan — fine for 8 demo customers, not fine for 100k. The contract lists
+full-text search as a production upgrade path (Postgres `tsvector` with a GIN index),
+but that's a Phase 5+ concern.
+
+The search is also capped at 200 rows (defensive, not a contract limit) so a malicious
+`?search=a&search=b&search=c...` can't pull the entire customer table. 200 is well
+above the demo's 8, so the cap never triggers in normal use.

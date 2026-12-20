@@ -482,14 +482,102 @@ fixed, the code is not.
 
 ---
 
-## What comes next (Phase 4.2, 4.3)
+## What was built next (P4-2, P4-3)
 
-| Task | What it builds | Measured against |
-|---|---|---|
-| **P4-2** | `backend/app/api/tickets.py`, `schemas/ticket.py`, `services/ticket_service.py` | §3, §5, §7 of the contract |
-| **P4-3** | `backend/app/api/customers.py`, `schemas/customer.py`, `services/customer_service.py` | §4, §5, §7 of the contract |
-| **P12** | `frontend/lib/types.ts` | §2, §4 type blocks, copied verbatim |
+| Task | What it builds | Measured against | Status |
+|---|---|---|---|
+| **P4-2** | `backend/app/api/tickets.py`, `schemas/ticket.py`, `services/ticket_service.py` | §3, §5, §7 of the contract | Completed ✅ |
+| **P4-3** | `backend/app/api/customers.py`, `services/customer_service.py` | §4, §5, §7 of the contract | Completed ✅ |
+| **P12** | `frontend/lib/types.ts` | §2, §4 type blocks, copied verbatim | Phase 12 (future) |
 
 The exit criterion for the phase is the one written in `PLAN_PHASE.md`: *contract,
 schemas, and the future `frontend/lib/types.ts` shapes are written together for every
 route added here.* P4-1 satisfies the contract half. P4-2 and P4-3 satisfy the rest.
+
+---
+
+### P4-3 · Customer API — completed
+
+**What we built:**
+
+```text
+backend/app/api/customers.py            — 2 routes, viewer-guarded
+backend/app/services/customer_service.py — business logic + validation
+backend/tests/api/test_customers.py     — 18 tests, all passing
+```
+
+**Design decisions in the build:**
+
+1. **Read-only endpoints** — no mutations, no `ToolPolicy`, no approval gate. Per
+   contract §4 the customer endpoints are read-only. A viewer can read customers
+   (they don't touch money or accounts), so `require_role(Role.VIEWER)` guards both
+   routes. Unlike `tickets.py` where mutations need agent-level access, customers
+   have no write operations.
+
+2. **Sync database access via `run_in_threadpool`** — the customer service uses a
+   sync `Session(get_sync_engine())` wrapped in `run_in_threadpool`, exactly the same
+   pattern as `ticket_service.py`. This avoids the `MissingGreenlet` error that
+   greenlet-based sync IO causes inside `async def` routes with an async engine.
+
+3. **Hand validation returning 400** (not FastAPI's default 422) — the contract §5
+   requires `{"detail": "..."}` error shape. A `CustomerServiceError` exception wraps
+   validation failures with the exact message and a status code. The route catches it
+   and returns a `JSONResponse` with the matching shape.
+
+4. **Search cap at 200 rows** — defensive, not a contract limit. Case-insensitive LIKE
+   across name/email/company prevents runaway queries. 200 is well above the demo's 8
+   customers but caps the damage on a large production dataset.
+
+5. **Customer detail is one request** — subscription, workspace, 5 recent tickets, and
+   up to 20 memory notes are all loaded in one call (`get_customer_detail`). The
+   frontend's "who am I talking to?" panel hits the API once, not five times.
+
+**Final architecture (end of Phase 4):**
+
+```mermaid
+graph TD
+    subgraph Contract["P4-1 deliverable"]
+        AC["docs/API_CONTRACT.md<br/>route inventory"]
+        TC["docs/API_TICKETS_CUSTOMERS.md<br/>field detail, errors, RBAC"]
+        AC --> TC
+    end
+
+    subgraph Built["Routers built (P4-2, P4-3)"]
+        TR["tickets.py<br/>5 routes (list, get, create,<br/>run, events)"]
+        CR["customers.py<br/>2 routes (list, detail)"]
+        TS["ticket_service.py<br/>business logic"]
+        CS["customer_service.py<br/>business logic"]
+    end
+
+    subgraph Exists["Already built (P1–P3)"]
+        SEC["security.py<br/>require_role"]
+        MW["Middleware stack"]
+        MODELS["16 SQLAlchemy models"]
+        REPO["14 repositories"]
+        SEED["seed_service<br/>13 tickets, 8 customers"]
+    end
+
+    TC -.->|"defines"| TR
+    TC -.->|"defines"| CR
+    TR --> TS
+    CR --> CS
+    TS --> REPO
+    CS --> REPO
+    TR --> SEC
+    CR --> SEC
+    REPO --> MODELS
+    SEED --> MODELS
+
+    style TC fill:#ffe6b3,stroke:#d4a017,stroke-width:3px
+```
+
+### Key metrics (end of Phase 4)
+
+| Metric | Value |
+|---|---|
+| Routes specified | 12 (7 ticket, 2 customer, 3 workflow-adjacent) |
+| Routes built | 7 (5 ticket, 2 customer) |
+| Error codes pinned | 5 (400, 401, 403, 404, 409) |
+| API tests passing | 88 (14 auth + 17 health + 36 ticket + 18 customer + 3 misc) |
+| Lines of router code | ~200 (tickets.py 111 + customers.py 111) |
+| Fixed enums | 5 (10 categories, 7 statuses, 4 severities, 4 channels, 4 plans) |

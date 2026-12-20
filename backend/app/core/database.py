@@ -34,6 +34,18 @@ def get_engine() -> Any:
     return _engine
 
 
+def reset_engine() -> None:
+    """Drop the process-wide async engine (and dispose it if alive).
+
+    The test lifecycle swaps ``DATABASE_URL`` per test, so the cached engine
+    must not outlive one test — see ``backend/tests/conftest.py``.
+    """
+    global _engine
+    if _engine is not None:
+        _engine.dispose()
+        _engine = None
+
+
 def reset_sync_engine() -> None:
     """Drop the process-wide sync engine (and dispose it if alive).
 
@@ -106,5 +118,6 @@ __all__ = [
     "get_engine",
     "get_sync_engine",
     "is_database_empty",
+    "reset_engine",
     "reset_sync_engine",
 ]
