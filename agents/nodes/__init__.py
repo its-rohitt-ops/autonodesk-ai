@@ -51,6 +51,14 @@ from agents.nodes.investigate import (
     knowledge_retrieval,
     troubleshooting,
 )
+from agents.nodes.resolution import (
+    NODE_EXECUTE_RESOLUTION,
+    NODE_RESOLUTION_PLANNING,
+    NODE_RISK_CHECK,
+    execute_resolution,
+    resolution_planning,
+    risk_check,
+)
 from agents.nodes.supervisor import (
     NODE_CLASSIFY_SEVERITY,
     NODE_TICKET_SUMMARY,
@@ -65,18 +73,19 @@ from agents.nodes.supervisor import (
 #: P10-2 contributes the first two and the last: ``ticket_summary`` runs after
 #: the risk branch (``execute_resolution → ticket_summary → memory_update → END``),
 #: and the order here already reflects that.  P10-3 adds the three investigate
-#: stops; P10-4 fills the remaining middle.
+#: stops; P10-4 adds the three resolution stops (``escalation`` and
+#: ``human_approval`` between them are P11-1).
 GRAPH_NODES: tuple[str, ...] = (
     NODE_UNDERSTAND_TICKET,
     NODE_CLASSIFY_SEVERITY,
     NODE_CUSTOMER_CONTEXT,
     NODE_KNOWLEDGE_RETRIEVAL,
     NODE_TROUBLESHOOTING,
-    "resolution_planning",
-    "risk_check",
+    NODE_RESOLUTION_PLANNING,
+    NODE_RISK_CHECK,
     "escalation",
     "human_approval",
-    "execute_resolution",
+    NODE_EXECUTE_RESOLUTION,
     NODE_TICKET_SUMMARY,
     "memory_update",
 )
@@ -85,14 +94,20 @@ __all__ = [
     "GRAPH_NODES",
     "NODE_CLASSIFY_SEVERITY",
     "NODE_CUSTOMER_CONTEXT",
+    "NODE_EXECUTE_RESOLUTION",
     "NODE_KNOWLEDGE_RETRIEVAL",
+    "NODE_RESOLUTION_PLANNING",
+    "NODE_RISK_CHECK",
     "NODE_TICKET_SUMMARY",
     "NODE_TROUBLESHOOTING",
     "NODE_UNDERSTAND_TICKET",
     "classify_severity",
     "customer_context",
+    "execute_resolution",
     "knowledge_retrieval",
     "node_ids",
+    "resolution_planning",
+    "risk_check",
     "ticket_summary",
     "troubleshooting",
     "understand_ticket",
