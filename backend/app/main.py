@@ -55,11 +55,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     yield
 
-    # Shutdown
-    from backend.app.core.database import get_engine
+    # ``dispose_engine`` awaits the engine's real disposal (closing pooled
+    # connections) and clears the module singleton, so the next boot never
+    # inherits a dead pool.
+    from backend.app.core.database import dispose_engine
 
-    engine = get_engine()
-    engine.dispose()
+    await dispose_engine()
     logger.info("CloudDesk backend shutting down")
 
 
