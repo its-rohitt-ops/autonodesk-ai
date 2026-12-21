@@ -43,6 +43,14 @@ the ``GET /api/v1/agents`` response agree with each other by construction.
 
 from __future__ import annotations
 
+from agents.nodes.investigate import (
+    NODE_CUSTOMER_CONTEXT,
+    NODE_KNOWLEDGE_RETRIEVAL,
+    NODE_TROUBLESHOOTING,
+    customer_context,
+    knowledge_retrieval,
+    troubleshooting,
+)
 from agents.nodes.supervisor import (
     NODE_CLASSIFY_SEVERITY,
     NODE_TICKET_SUMMARY,
@@ -56,13 +64,14 @@ from agents.nodes.supervisor import (
 #:
 #: P10-2 contributes the first two and the last: ``ticket_summary`` runs after
 #: the risk branch (``execute_resolution → ticket_summary → memory_update → END``),
-#: and the order here already reflects that.  P10-3 and P10-4 fill the middle.
+#: and the order here already reflects that.  P10-3 adds the three investigate
+#: stops; P10-4 fills the remaining middle.
 GRAPH_NODES: tuple[str, ...] = (
     NODE_UNDERSTAND_TICKET,
     NODE_CLASSIFY_SEVERITY,
-    "customer_context",
-    "knowledge_retrieval",
-    "troubleshooting",
+    NODE_CUSTOMER_CONTEXT,
+    NODE_KNOWLEDGE_RETRIEVAL,
+    NODE_TROUBLESHOOTING,
     "resolution_planning",
     "risk_check",
     "escalation",
@@ -75,11 +84,17 @@ GRAPH_NODES: tuple[str, ...] = (
 __all__ = [
     "GRAPH_NODES",
     "NODE_CLASSIFY_SEVERITY",
+    "NODE_CUSTOMER_CONTEXT",
+    "NODE_KNOWLEDGE_RETRIEVAL",
     "NODE_TICKET_SUMMARY",
+    "NODE_TROUBLESHOOTING",
     "NODE_UNDERSTAND_TICKET",
     "classify_severity",
+    "customer_context",
+    "knowledge_retrieval",
     "node_ids",
     "ticket_summary",
+    "troubleshooting",
     "understand_ticket",
 ]
 
