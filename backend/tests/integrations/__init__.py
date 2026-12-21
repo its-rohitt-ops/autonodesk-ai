@@ -1,0 +1,1 @@
+"""Phase 6 · integrations: mock adapters, protocols, factory (P6-4)."""
