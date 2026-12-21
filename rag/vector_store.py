@@ -160,6 +160,15 @@ class InMemoryVectorStore:
         """Number of indexed documents."""
         return len(self._documents)
 
+    def documents(self) -> list[Document]:
+        """Every indexed document, in insertion order.
+
+        The read side the retriever's keyword path builds its BM25 index
+        from — one source of truth, so the two paths never disagree about
+        what exists (Phase 5 infra rule).
+        """
+        return list(self._documents.values())
+
     def health(self) -> bool:
         """The in-process store is always usable."""
         return True
