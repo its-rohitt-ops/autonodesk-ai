@@ -177,6 +177,25 @@ class TestSearch:
         assert resp.status_code == 200
         assert len(resp.json()["results"]) <= 2
 
+    def test_repeat_query_is_served_from_the_short_term_cache(
+        self, client: TestClient, agent_headers: dict[str, str]
+    ) -> None:
+        """P8-1: the second identical search reads the 300 s retrieval cache.
+
+        The cached response is byte-identical in ``results``; ``took_ms`` is 0
+        because the retriever never runs on a hit.
+        """
+        body = {"query": "MFA recovery steps", "top_k": 3, "mode": "hybrid"}
+
+        first = client.post(API_SEARCH, json=body, headers=agent_headers)
+        assert first.status_code == 200, first.text
+        assert first.json()["results"]
+
+        second = client.post(API_SEARCH, json=body, headers=agent_headers)
+        assert second.status_code == 200, second.text
+        assert second.json()["results"] == first.json()["results"]
+        assert second.json()["took_ms"] == 0
+
     def test_blank_query_returns_400(
         self, client: TestClient, agent_headers: dict[str, str]
     ) -> None:

@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Any
 
 from backend.app.core.config import Settings, get_settings
+from memory.short_term import build_cache_key
 from rag.embeddings import Embeddings
 from rag.ingest import build_chunks, index_chunks
 from rag.loaders import load_article_files
@@ -113,6 +114,7 @@ def search_knowledge(
     *,
     top_k: int | None = None,
     mode: str = "hybrid",
+    use_cache: bool = True,
 ) -> dict[str, Any]:
     """Contract ``POST /knowledge/search`` → ``{ results, mode, took_ms }``.
 
@@ -120,6 +122,12 @@ def search_knowledge(
     :data:`MAX_TOP_K`; ``mode`` must be one of the retriever's modes
     (hybrid/semantic/keyword).  Raises :class:`KnowledgeServiceError` with
     status 400 otherwise.
+
+    ``use_cache`` reads and writes the short-term retrieval cache
+    (P8-1, CLAUDE.md §7.5) under the key ``rag:{mode}:{category}:{top_k}:{query}``
+    with a 300-second TTL.  The cache holds the same dicts this function
+    returns, so a hit skips the retriever entirely.  A cache failure is never
+    fatal: :mod:`memory.short_term` already degrades to a miss.
     """
     query = (query or "").strip()
     if not query:
@@ -135,15 +143,35 @@ def search_knowledge(
             400, f"unknown mode {mode!r} (expected one of {sorted(VALID_MODES)})"
         )
 
+    cache_key = build_cache_key(mode, None, limit, query) if use_cache else ""
+    if use_cache:
+        cached = _short_term().cache_get(cache_key)
+        if cached is not None:
+            logger.debug("knowledge search cache hit", extra={"key": cache_key})
+            return {"results": cached, "mode": mode, "took_ms": 0.0}
+
     retriever = get_knowledge_retriever()
     started = time.perf_counter()
     evidence = retriever.retrieve(query, mode=mode, limit=limit)
     took_ms = round((time.perf_counter() - started) * 1000, 3)
+    results = [_evidence_dict(item) for item in evidence]
+
+    if use_cache:
+        _short_term().cache_set(cache_key, results)
+
     return {
-        "results": [_evidence_dict(item) for item in evidence],
+        "results": results,
         "mode": mode,
         "took_ms": took_ms,
     }
+
+
+def _short_term() -> Any:
+    """The short-term memory facade, imported lazily to keep ``rag``/service import
+    order free of a Redis client at module load."""
+    from memory.short_term import get_short_term_memory
+
+    return get_short_term_memory()
 
 
 def _evidence_dict(item: Any) -> dict[str, Any]:

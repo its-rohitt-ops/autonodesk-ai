@@ -3,12 +3,13 @@
 
 # Learned in this project
 
-- Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest backend/tests -q 2>&1 | Select-O…` works here (passed 21x, last 2026-12-21). Use it to verify changes.
+- Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest backend/tests -q 2>&1 | Select-O…` works here (passed 24x, last 2026-12-21). Use it to verify changes.
 - Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest backend/tests/unit/test_output_v…` works here (passed 5x, last 2026-12-21). Use it to verify changes.
 - Tests: `$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python -m pytest backend/tests/ -q --no-header 2>&1 | Select-Object -Last 5` has failed 2x and never passed; check why before relying on it.
 - Tests: `$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python.exe -m pytest backend/tests/unit/test_entities.py::TestRoundTrip::t…` has failed 3x and never passed; check why before relying on it.
 - Lint / type check: `.venv\Scripts\python.exe -m ruff check backend/app/services/seed_service.py scripts/generate_seed_sql.py backend/app/co…` works here (passed 2x, last 2026-12-19). Use it to verify changes.
 - Lint / type check: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m rag.ingest 2>&1; Write-Host "=== ruff =…` works here (passed 1x, last 2026-12-20). Use it to verify changes.
+- Lint / type check: `$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python.exe -m ruff check memory/ backend/tests/memory/ --output-format con…` has failed 4x and never passed; check why before relying on it.
 - Lint / type check: `.venv\Scripts\python.exe -m ruff check backend/app/ backend/tests/ 2>&1` has failed 2x and never passed; check why before relying on it.
 
 ## Security (Euron Code's quick scan, .euron/security/assessment.md)
