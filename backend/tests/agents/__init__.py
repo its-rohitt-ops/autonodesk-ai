@@ -1,0 +1,1 @@
+"""CloudDesk agent tests (CLAUDE.md §13: one test per agent behaviour)."""
