@@ -1,0 +1,1 @@
+"""Mock integration adapters (P6-4)."""
