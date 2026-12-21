@@ -36,6 +36,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await create_tables()
     await bootstrap_demo_data()
 
+    # 3. Index the knowledge base when the vector store is empty (P5-4).
+    #    A real (Qdrant) collection that already holds chunks is untouched;
+    #    a broken KB degrades search to "no results", it never stops boot.
+    from backend.app.services.knowledge_service import bootstrap_knowledge_base
+
+    bootstrap_knowledge_base()
+
     logger.info(
         "CloudDesk backend starting",
         extra={
@@ -83,15 +90,17 @@ app.add_middleware(AuditMiddleware)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestIdMiddleware)
 
-# ── Routers (Phase 3: auth · Phase 4: tickets, customers) ──────────────
+# ── Routers (Phase 3: auth · Phase 4: tickets, customers · Phase 5: knowledge) ──
 
 from backend.app.api.auth import router as auth_router
 from backend.app.api.customers import router as customers_router
+from backend.app.api.knowledge import router as knowledge_router
 from backend.app.api.tickets import router as tickets_router
 
 app.include_router(auth_router)
 app.include_router(tickets_router)
 app.include_router(customers_router)
+app.include_router(knowledge_router)
 
 
 # ── Health routes (Phase 1) ──────────────────────────────────────────────
