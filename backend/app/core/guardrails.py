@@ -16,6 +16,11 @@ Output validation (P7-3, N5) lives here too:
 :func:`validate_customer_output` checks a drafted customer reply before it
 is shown; a failed validation is defined as risk ``high`` (Phase 10/11).
 
+Secret scrubbing (P7-4, N7) is the third piece:
+:func:`scrub` removes card numbers, API keys, and passwords from text that
+is about to be stored (memory notes, workflow events) — detection flags,
+``scrub`` removes.
+
 Public helpers
 --------------
 * :func:`scan_for_injection` — return the matched patterns for untrusted text.
@@ -24,6 +29,8 @@ Public helpers
   another customer's data in a customer-facing reply.
 * :class:`OutputValidation` — frozen result: ``ok``, ``violations``,
   ``risk`` (``"high"`` on any violation, ``None`` otherwise).
+* :func:`scrub` — replace secrets (cards, API keys, passwords) in stored text.
+* :class:`ScrubResult` — frozen result: ``text``, ``removed``.
 
 Pure and deterministic: no I/O, no model, no environment access.
 """
@@ -226,4 +233,126 @@ def validate_customer_output(
     )
 
 
-__all__ = ["InjectionScan", "OutputValidation", "scan_for_injection", "validate_customer_output"]
+# ---------------------------------------------------------------------------
+# Secret scrub (P7-4, N7)
+# ---------------------------------------------------------------------------
+
+#: Passwords written as assignments — the whole assignment is redacted.
+_PASSWORD_ASSIGNMENT = re.compile(
+    r"(?:password|passwd|pwd)\s*[:=]\s*[^\s,;]{6,}", re.IGNORECASE
+)
+
+#: Individual entries of ``_SECRET_PATTERNS`` used by :func:`scrub` (kept in
+#: the same table so detection and scrubbing can never drift apart).
+_SECRET_BY_NAME: dict[str, re.Pattern[str]] = {
+    name: pattern for name, pattern in _SECRET_PATTERNS
+}
+
+
+@dataclass(frozen=True)
+class ScrubResult:
+    """Result of :func:`scrub`.
+
+    ``text`` is the cleaned text with every secret replaced by a redaction
+    marker; ``removed`` lists the stable category names that were stripped
+    (audit-friendly, deduplicated) so the caller can record *that* a note
+    contained secrets without ever storing the secrets.
+    """
+
+    text: str
+    removed: tuple[str, ...]
+
+
+def _redact(src: str, pattern: re.Pattern[str], marker: str) -> tuple[str, bool]:
+    """Replace every non-placeholder match of ``pattern`` in ``src``.
+
+    Returns the new text and whether anything was replaced. Placeholder
+    exemption matches :func:`validate_customer_output` exactly, so what the
+    validator would ship is never scrubbed away from documentation.
+    """
+    out: list[str] = []
+    last = 0
+    hit = False
+    for m in pattern.finditer(src):
+        if _is_placeholder(m):
+            continue
+        out.append(src[last : m.start()])
+        out.append(marker)
+        last = m.end()
+        hit = True
+    if not hit:
+        return src, False
+    out.append(src[last:])
+    return "".join(out), True
+
+
+def scrub(text: str, *, marker: str = "[REDACTED]") -> ScrubResult:
+    """Remove secrets from text before it is stored (N7 — CLAUDE.md §13).
+
+    Strips the three secret classes the spec names — **card numbers**,
+    **API keys**, and **passwords** — plus the other credential shapes the
+    validator knows (secret tokens, connection strings, bearer tokens, AWS
+    access keys, credential assignments). Each match is replaced by
+    ``marker``; documentation placeholders (``sk_live_...-example``,
+    ``<your-key>``, ``4111-xxxx-xxxx``) are left untouched, exactly as in
+    :func:`validate_customer_output`.
+
+    Order matters: credential-shaped assignments first (most specific), then
+    key-shaped tokens, then the generic card-number pattern last, so a long
+    digit run inside an already-redacted token is never counted as a card and
+    one secret is reported once, under its first (most specific) category.
+    Deterministic and pure. Memory notes (Phase 8) and workflow events
+    (Phase 10) pass every string through this before persisting, so a
+    customer who pasted a key in a ticket can never leak it via memory.
+    """
+    src = text or ""
+    removed: list[str] = []
+
+    # Ordered (name, pattern) table: first category to match a region wins.
+    ordered: tuple[tuple[str, re.Pattern[str]], ...] = (
+        ("credential_assignment", _SECRET_BY_NAME["credential_assignment"]),
+        ("password", _PASSWORD_ASSIGNMENT),
+        ("api_key", _SECRET_BY_NAME["secret_token"]),
+        ("api_key", _SECRET_BY_NAME["aws_access_key"]),
+        ("connection_string", _SECRET_BY_NAME["connection_string"]),
+        ("bearer_token", _SECRET_BY_NAME["bearer_token"]),
+        ("card_number", _CARD_NUMBER),
+    )
+
+    # Single pass: collect every non-placeholder match from every pattern,
+    # then walk the text left to right claiming each region for the first
+    # category that matched it (earliest match wins; ties go to the earlier
+    # table entry). Overlapping later matches are skipped.
+    candidates: list[tuple[int, int, str]] = []
+    for name, pattern in ordered:
+        for m in pattern.finditer(src):
+            if not _is_placeholder(m):
+                candidates.append((m.start(), m.end(), name))
+    # Sort by start, then end, then table order (most specific category wins
+    # when two matches start at the same position).
+    name_index = {name: i for i, (name, _) in enumerate(ordered)}
+    candidates.sort(key=lambda c: (c[0], c[1], name_index[c[2]]))
+
+    parts: list[str] = []
+    last = 0
+    for start, end, name in candidates:
+        if start < last:
+            continue  # region already claimed by an earlier (more specific) match
+        parts.append(src[last:start])
+        parts.append(marker)
+        last = end
+        if name not in removed:
+            removed.append(name)
+    parts.append(src[last:])
+
+    return ScrubResult(text="".join(parts), removed=tuple(removed))
+
+
+__all__ = [
+    "InjectionScan",
+    "OutputValidation",
+    "ScrubResult",
+    "scan_for_injection",
+    "scrub",
+    "validate_customer_output",
+]
