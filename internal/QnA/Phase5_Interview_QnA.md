@@ -1,6 +1,6 @@
 # Phase 5 — Interview Q&A
 
-*Questions a board (technical or mixed) can ask about the Knowledge Pipeline phase, with answers in plain but precise language. Answers assume the candidate built P5-1 and planned P5-2→P5-4.*
+*Questions a board (technical or mixed) can ask about the Knowledge Pipeline phase, with answers in plain but precise language. Answers assume the candidate built P5-1→P5-4.*
 
 ---
 
@@ -13,7 +13,7 @@ A support AI can only answer as well as the documents it can find. The platform 
 Because its four sub-tasks are strictly sequential stations: load → chunk → index → retrieve. Each station's output is the next station's input, and each is tested alone before the next is built. Other phases (API, tools, agents) are parallel collections of independent components.
 
 **Q3. What exactly did P5-1 deliver?**
-Three things: a loader that parses the 15 markdown articles into standard records, a chunker that cuts each article into 900-character windows with 150-character overlap, stamped with an identity prefix and stable IDs, and an `ingest` command that runs the chain and reports counts (15 articles → 80 chunks). 23 tests cover it. Indexing, embeddings and the search API are P5-2/3/4 by design.
+Three things: a loader that parses the 15 markdown articles into standard records, a chunker that cuts each article into 900-character windows with 150-character overlap, stamped with an identity prefix and stable IDs, and an `ingest` command that runs the chain and reports counts (15 articles → 80 chunks). 23 tests cover it. Indexing, embeddings and the search API were P5-2/3/4 by design — and were delivered in that order.
 
 **Q4. Why didn't you just store the whole articles and search them?**
 Whole articles are noise. A 2,000-word article retrieved for "locked out" buries the 200 words that matter, makes the AI's job harder, and makes citations vague. Small chunks give precise retrieval and precise quotes — and the citation shape (`kb://mfa-recovery#s3`) is designed in from the start.
@@ -32,7 +32,7 @@ Headings are the author's own semantics — they mark topic boundaries. Windowin
 Every chunk's text starts with `"Article title - heading"`, e.g. `MFA Recovery - MFA lockout policy`. Each chunk will be searched and retrieved *alone*, with no memory of its article. Without the stamp, a middle window like "…then contact your administrator" is an anonymous fragment that could be quoted as a standalone answer. We initially stamped *before* windowing, so only the first window of a long section kept it; a test caught this, and stamping now happens after windowing.
 
 **Q8. How are chunk IDs formed, and why does stability matter?**
-`kb://<slug>#s<n>` — article slug plus section index, assigned in sorted-file order. Stability means re-processing an article later produces the *same* IDs, so P5-4's reindex can replace old chunks instead of piling up duplicates. It also matches the evidence `source` shape the agents will cite.
+`kb://<slug>#s<n>` — article slug plus section index, assigned in sorted-file order. Stability means re-processing an article later produces the *same* IDs, so P5-4's reindex can replace old chunks instead of piling up duplicates — which the reindex tests verify by reindexing twice and asserting the count is unchanged. It also matches the evidence `source` shape the agents will cite.
 
 **Q9. What happens with an article that has no headings, or an empty section?**
 An article with no headings becomes one implicit section (the whole body), windowed like any other. Empty sections are skipped silently — a heading with nothing under it produces no chunk rather than an empty one. Both cases are tested.
@@ -61,7 +61,7 @@ It keeps it as metadata *and* prepends it to the body if the body doesn't alread
 ## Section 4 — Ingest command and ops
 
 **Q15. What does `make ingest` actually do today?**
-It runs `python -m rag.ingest --data-dir sample_data`: loads all 15 articles, chunks them, prints one line per article plus `articles: 15  chunks: 80`. It's a dry run — nothing is stored. P5-4 will add the full mode that writes chunks to the live vector store.
+It runs `python -m rag.ingest --data-dir sample_data`: loads all 15 articles, chunks them, prints one line per article plus `articles: 15  chunks: 80`. By default it's a dry run — nothing is stored; `--index` writes the chunks to the configured vector store. The admin API route (`POST /knowledge/reindex`) runs the same load → chunk → embed → upsert path server-side.
 
 **Q16. How does the command signal failure?**
 Exit code 0 on success; exit code 1 with the reason on stderr when the knowledge-base directory is missing or unreadable. That makes it reliable from Makefiles and CI — no parsing stdout, just the exit code.
@@ -87,16 +87,16 @@ No network, no database, no sleeps, no real embeddings. The test fixture copies 
 
 ---
 
-## Section 6 — Forward design (what you planned)
+## Section 6 — Design evolution (what each sub-task built)
 
 **Q22. What comes next and why this order?**
-P5-2: embeddings + vector store (fake, deterministic, 384-dim hashed bag-of-words; in-memory in demo, Qdrant in cloud). P5-3: hybrid retriever — semantic + BM25 keyword search fused, because meaning alone misses exact terms ("HTTP 429") and keywords alone miss synonyms ("locked out" vs "MFA"). P5-4: full ingest + knowledge API with an admin-gated reindex route. The order is forced: you can't search what you haven't indexed, and you can't index before chunks exist.
+P5-2 built embeddings + vector store (fake, deterministic, 384-dim hashed bag-of-words; in-memory in demo, Qdrant in cloud). P5-3 built the hybrid retriever — semantic + BM25 keyword search fused, because meaning alone misses exact terms ("HTTP 429") and keywords alone miss synonyms ("locked out" vs "MFA"). P5-4 built full ingest + the knowledge API with an admin-gated reindex route. The order was forced: you can't search what you haven't indexed, and you can't index before chunks exist.
 
 **Q23. Why was `rank-bm25` added to the dependencies in P5-1 if nothing uses it yet?**
 The library *choice* is a design decision that belongs with the pipeline design, made once and recorded in the lockfile — but no P5-1 code imports it. When P5-3 lands, the dependency is already pinned, tested by the platform's install, and reviewed; it doesn't arrive as a surprise in a later PR.
 
 **Q24. How will reindexing work without duplicating data?**
-Stable chunk IDs (Q8) make it an upsert: P5-4's reindex loads → chunks → upserts by ID into the store. Unchanged articles produce identical IDs and overwrite themselves; deleted articles' chunks can be detected by ID absence. The admin route (`POST /knowledge/reindex`) will be gated by the existing `require_role(admin)` middleware.
+Stable chunk IDs (Q8) make it an upsert: P5-4's reindex loads → chunks → upserts by ID into the store. Unchanged articles produce identical IDs and overwrite themselves; deleted articles' chunks can be detected by ID absence. The admin route (`POST /knowledge/reindex`) is gated by the existing `require_role(admin)` dependency — the same gate that protects admin-only routes since Phase 3.
 
 **Q25. What's the biggest risk in the phase as a whole?**
 Chunk quality: if the 900/150 recipe produces chunks that are technically valid but semantically useless (a chunk that's all boilerplate, or a step without its context), retrieval fails no matter how good the vector store is. That's why P5-3's exit criteria include retrieval-quality checks against the demo queries ("locked out after MFA" must find `mfa-recovery`), not just "the search endpoint returns 200."

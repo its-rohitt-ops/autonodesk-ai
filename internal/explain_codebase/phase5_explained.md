@@ -41,7 +41,16 @@ This phase builds the plumbing that makes all three fast and reliable. It is del
   STATION 3 · INGEST REPORT — count what we have (the "make ingest" demo)
         │
         ▼
-  (next phase: STATION 4 turns the pieces into searchable meaning)
+  STATION 4 · FINGERPRINTS — turn each piece into a searchable meaning-tag
+        │
+        ▼
+  STATION 5 · THE LIBRARY SHELF — store the tagged pieces for search
+        │
+        ▼
+  STATION 6 · THE FINDERS — search by both meaning AND exact words
+        │
+        ▼
+  STATION 7 · THE SERVING COUNTER — the API: search + admin "re-shelve"
 ```
 
 ---
@@ -204,17 +213,95 @@ The tests aren't "does it run" tests. Each one pins a decision:
 
 ---
 
+## Station 4 — The Fingerprints (`rag/embeddings.py`)
+
+### What it does
+
+Every chunk gets turned into a **fingerprint**: a list of 384 numbers that capture *what the chunk is about*. Two pieces of text that mean similar things get similar fingerprints — even if they share no words.
+
+Think of it like a scent. "Locked out after changing phones" and "MFA recovery via backup codes" share no keywords, but they smell like the same topic — security, access, recovery.
+
+### Why "fake" is the right word here
+
+The real fingerprint-maker would be an AI service (it costs money and needs the internet). For the demo we built a **local, deterministic** one: it counts which words appear and hashes them into fixed slots. Same text in → same fingerprint out, every time, on every machine, with zero cost. The code is structured so swapping in a real AI fingerprint-maker later means changing *one setting*, not rewriting the pipeline.
+
+One honest guard: if a fingerprint has the wrong number of slots (someone changes the setting wrongly), the store refuses it loudly instead of quietly storing garbage.
+
+---
+
+## Station 5 — The Library Shelf (`rag/vector_store.py`)
+
+### What it does
+
+The shelf is where tagged pieces live so they can be searched. When you search, the system fingerprints your question and looks for the pieces with the **closest fingerprints** — that's "search by meaning."
+
+Two shelves are available, chosen by one setting:
+
+- **The whiteboard shelf (demo):** everything lives in the program's own memory. No software to install, starts instantly — but it's wiped when the program restarts, so on startup the system automatically re-shelves all 15 articles if the shelf is empty.
+- **The real bookshelf (cloud):** a proper database (Qdrant) that remembers across restarts.
+
+The design rule: everything above the shelf talks to a *generic* shelf interface. The pipeline never knows or cares which shelf it got — that's why the same code runs on a laptop and in the cloud.
+
+### The startup detail
+
+Because the whiteboard shelf empties on every restart, the backend now checks it at startup: empty shelf → re-shelve the 15 articles (about two seconds); full shelf → touch nothing. A real bookshelf is never touched by this check. If the articles folder were ever broken, the server still starts — search just finds nothing, instead of taking the whole platform down.
+
+---
+
+## Station 6 — The Finders (`rag/retriever.py`)
+
+### The two failure modes
+
+Search alone can fail in two opposite ways:
+
+1. **Meaning-only search** misses exact terms. A customer writes "HTTP 429 errors." A passage about rate limits might not use the phrase "429", so meaning-only search can rank it low.
+2. **Keyword search** misses synonyms. A customer writes "locked out after changing phones." An article that only says "MFA" and "authentication" contains none of those words — keyword search finds nothing.
+
+### The fix: two finders, one referee
+
+The retriever runs **both finders at once**, then a referee merges the two result lists into one ranking (a technique called reciprocal-rank fusion — if something appears near the top of *either* list, it moves up overall). There are three modes:
+
+- **hybrid** (default) — both finders + referee. The safe, everyday choice.
+- **semantic** — meaning finder only.
+- **keyword** — exact-words finder only.
+
+Whichever finder wins, the output is the same **evidence record**: the quote, its article title, the exact source address (`kb://mfa-recovery#s3`), the section heading, and a confidence score. That record is what the AI will cite — the citation and the evidence are one object, so a cited answer can never be an uncited guess.
+
+---
+
+## Station 7 — The Serving Counter (`backend/app/api/knowledge.py` + `knowledge_service.py`)
+
+### What it does
+
+This is the phase's connection to the running platform — two doors through the API:
+
+1. **`POST /knowledge/search`** — any signed-in person (even a viewer) sends a question; the system answers with ranked evidence: quotes, sources, scores, and how long it took. Sensible limits: the question can't be empty, at most 20 results per search.
+2. **`POST /knowledge/reindex`** — **admin only.** Rebuilds the whole shelf from the article files. Agents and viewers get a clean "insufficient role" refusal. This is the "re-shelve everything" button — safe because stable IDs mean it *replaces* the old pieces instead of duplicating them.
+
+### The house rule held
+
+The route code is deliberately thin: it validates the request and forwards. All the thinking stays in the pipeline (`rag/`) and one small service in the middle. The service never touches the ticket database — the pipeline still doesn't know tickets exist. That's the rule Phase 5 was built on, and it held to the very last route.
+
+### What the tests prove
+
+The 16 new API tests pin the contract: search returns the right shape, the MFA question finds the MFA article in the **top 3** (the phase's exit criterion), bad inputs get 400s, viewers can search, only admins can reindex, no token means 401 — and after a reindex, search still works with the same counts.
+
+---
+
 ## Key numbers to remember
 
 - **15** knowledge-base articles.
 - **80** chunks they produce (the exact count is printed by `make ingest`).
 - **900** characters per chunk, **150** overlap — the project's spec, for the human reasons above.
 - **1** stamp on every chunk: `"Article title - heading"`.
+- **384** numbers per fingerprint — the size chosen once, in the settings, so every machine agrees.
+- **2** search finders (meaning + keywords) merged by one referee; **3** modes: hybrid, semantic, keyword.
+- **2** API doors: search (any role) and reindex (admin only).
 - **0** database connections needed to run the pipeline.
-- **23** tests, each one pinning a design decision.
+- **39** tests for the whole phase (23 for stations 1–3, 16 for the API), each pinning a decision.
 
 ---
 
 ## One-sentence summary
 
-Phase 5-1 built the first three stations of the knowledge pipeline — a loader that reads the 15 help articles, a chunker that cuts them into 900-character, identity-stamped, stably-numbered pieces with 150 characters of overlap, and an ingest command that proves the whole chain works — so the next phase can make those pieces *findable* by meaning, and the AI can eventually answer every ticket with a quote instead of a guess.
+Phase 5 built the platform's memory of "how to fix things": a loader that reads the 15 help articles, a chunker that cuts them into small stamped pieces with stable IDs, a deterministic fingerprint-maker and vector shelf that make the pieces findable by meaning, a hybrid retriever that merges meaning and keyword search into cited evidence, and an API — search for everyone, reindex for admins — so a future AI agent can answer every ticket with a quote instead of a guess.

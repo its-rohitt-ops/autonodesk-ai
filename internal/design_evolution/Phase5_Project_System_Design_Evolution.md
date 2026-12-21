@@ -24,7 +24,7 @@ Note the dashed `support_articles` table: the 15 knowledge articles already sit 
 
 ---
 
-## P5-1 — Knowledge articles and chunking (this PR)
+## P5-1 — Knowledge articles and chunking
 
 ### Beginning of the sub-task: the naive design
 
@@ -91,13 +91,13 @@ classDiagram
 
 ---
 
-## P5-2 — Vector store and fake embeddings (next)
+## P5-2 — Vector store and fake embeddings
 
 The design grows one station. Chunks get turned into **fingerprints** (embeddings) and stored in a vector store so they can be found by *meaning*, not keywords.
 
 ```mermaid
 graph TD
-    subgraph P5_2["Phase 5-2 design (planned)"]
+    subgraph P5_2["Phase 5-2 design (built)"]
         KB[/knowledge_base/*.md/] --> L[loaders] --> C[chunking]
         C -->|KBChunk × 80| E[embedding provider<br/>fake: hashed bag-of-words,<br/>384 dims, deterministic]
         E --> VS[(vector store<br/>memory in demo /<br/>Qdrant in cloud)]
@@ -121,7 +121,7 @@ Meaning alone misses exact terms ("HTTP 429"), keywords alone miss synonyms ("lo
 
 ```mermaid
 graph TD
-    subgraph P5_3["Phase 5-3 design (planned)"]
+    subgraph P5_3["Phase 5-3 design (built)"]
         Q[query] --> SEM[semantic search<br/>vector store]
         Q --> KW[keyword search<br/>BM25 — rank_bm25 dep added in P5-1]
         SEM --> RR[reciprocal-rank fusion<br/>rerank + filter by category/tags]
@@ -141,7 +141,7 @@ The final design connects the pipeline to the running system: `make ingest` writ
 
 ```mermaid
 graph TD
-    subgraph P5_4["Phase 5-4 design (planned)"]
+    subgraph P5_4["Phase 5-4 design (built)"]
         MI[make ingest] --> ING[rag/ingest.py<br/>full mode: load→chunk→embed→upsert]
         ING --> VS[(vector store)]
         API1[POST /knowledge/search] --> RET[hybrid retriever] --> VS
@@ -181,8 +181,7 @@ The boundary line is the design's most important feature: the whole pipeline can
 
 | Stage | Design state | New component | Key design decision |
 |---|---|---|---|
-| Pre-P5 | Articles stored, never read | — | RAG must not know about tickets |
-| P5-1 (this PR) | Files → records → chunks → report | `rag/loaders.py`, `rag/chunking.py`, `rag/ingest.py` | Heading-split 900/150 windows, identity prefix on every chunk, stable `kb://` IDs, standalone pipeline |
-| P5-2 | + fingerprints + store | embeddings, vector store | Deterministic fake embeddings; 384 dims in config |
-| P5-3 | + findability | hybrid retriever | Semantic + BM25 fusion; `rank-bm25` chosen in P5-1 |
-| P5-4 | + live system | full ingest, knowledge API | Reindex is admin-gated; replace-not-duplicate via stable IDs |
+| Pre-P5 | Articles stored, never read | — | RAG must not know about tickets || P5-1 | Files → records → chunks → report | `rag/loaders.py`, `rag/chunking.py`, `rag/ingest.py` | Heading-split 900/150 windows, identity prefix on every chunk, stable `kb://` IDs, standalone pipeline |
+| P5-2 | + fingerprints + store | `rag/embeddings.py`, `rag/vector_store.py` | Deterministic fake embeddings; 384 dims in config; generic store protocol (memory in demo, Qdrant in cloud) |
+| P5-3 | + findability | `rag/retriever.py` | Semantic + BM25 fusion; `rank-bm25` chosen in P5-1; Evidence carries its own citation |
+| P5-4 | + live system | full ingest, `backend/app/services/knowledge_service.py`, `backend/app/api/knowledge.py` | Reindex is admin-gated; lifespan bootstrap fills an empty store once; replace-not-duplicate via stable IDs; routes stay thin — no ticket/DB imports into `rag/` |

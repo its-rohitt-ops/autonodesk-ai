@@ -28,7 +28,7 @@ Ports in play: **:3000** frontend, **:8000** backend, **:6379** Redis. Phase 5 a
 
 ---
 
-## P5-1 — The pipeline runs with zero infrastructure (this PR)
+## P5-1 — The pipeline runs with zero infrastructure
 
 This is the design point worth stating loudly: **P5-1 ships a component that needs no database, no server, no network, and no API key.**
 
@@ -59,7 +59,7 @@ Wiring details:
 | Failure routing | Missing/broken KB → message on **stderr**, exit code **1**; success → exit **0** (CI- and Make-reliable) |
 | Lint routing | `make lint` runs `ruff check backend rag` — the new top-level package is covered by the same gate |
 
-Why this matters for infrastructure: a component that can run before any service exists can be **health-checked, seeded and demoed independently**. When P5-4 wires it into the stack, we will know the pipeline itself is sound and any failure belongs to the wiring, not the logic.
+Why this matters for infrastructure: a component that can run before any service exists can be **health-checked, seeded and demoed independently**. When P5-4 wired it into the stack, we knew the pipeline itself was sound and any failure belonged to the wiring, not the logic.
 
 ---
 
@@ -141,6 +141,7 @@ Routing notes:
 - **Audit routing**: state-changing calls flow through the Phase 3 audit middleware into `audit_logs`, like every other mutation.
 - **Request identity**: every call carries `X-Request-ID` (Phase 1 middleware), so a search that returned bad evidence is traceable in the logs.
 - **The `rag/` boundary is unchanged**: the API layer calls the pipeline through a service; `rag/` still never imports repositories or ticket code.
+- **Built as designed**: the lifespan bootstrap fills an empty in-memory store once at startup (a Qdrant collection is never touched), and the admin route reuses the same service-level reindex the CLI uses — one indexing path, three triggers (`make ingest`, startup, admin route).
 
 ---
 
@@ -180,7 +181,7 @@ The design goal achieved: **adding the knowledge pipeline adds zero new containe
 
 | Stage | New infra | Wiring mechanism | Failure routing |
 |---|---|---|---|
-| P5-1 (this PR) | none | module CLI via Makefile `ingest` target; `PYTHONPATH` export | stderr + exit 1 |
+| P5-1 | none | module CLI via Makefile `ingest` target; `PYTHONPATH` export | stderr + exit 1 |
 | P5-2 | optional Qdrant | `VECTOR_STORE` env switch, blank = in-memory | config error at startup, not at query time |
 | P5-3 | none | in-process fusion over the same chunk set | one path failing degrades, never crashes (design target) |
 | P5-4 | API routes on :8000 | service layer; JWT + `require_role` + audit middleware | HTTP error contract from Phase 4 (one-sentence `detail`) |
