@@ -12,10 +12,18 @@ The companion functions that *contain* untrusted text —
 :func:`agents.prompts.wrap_untrusted` — live with the prompts (Phase 9
 imports them); this module only *detects*.
 
+Output validation (P7-3, N5) lives here too:
+:func:`validate_customer_output` checks a drafted customer reply before it
+is shown; a failed validation is defined as risk ``high`` (Phase 10/11).
+
 Public helpers
 --------------
 * :func:`scan_for_injection` — return the matched patterns for untrusted text.
 * :class:`InjectionScan` — frozen result: ``flagged``, ``patterns``, ``text``.
+* :func:`validate_customer_output` — block internal URLs, secrets, and
+  another customer's data in a customer-facing reply.
+* :class:`OutputValidation` — frozen result: ``ok``, ``violations``,
+  ``risk`` (``"high"`` on any violation, ``None`` otherwise).
 
 Pure and deterministic: no I/O, no model, no environment access.
 """
@@ -86,4 +94,136 @@ def scan_for_injection(text: str) -> InjectionScan:
     return InjectionScan(flagged=bool(matched), patterns=tuple(matched), text=text)
 
 
-__all__ = ["InjectionScan", "scan_for_injection"]
+# ---------------------------------------------------------------------------
+# Output validation (P7-3, N5)
+# ---------------------------------------------------------------------------
+
+#: Internal hosts and URL shapes that must never reach a customer reply
+#: (CLAUDE.md §9: "blocks internal URLs"). Hosts are CloudDesk-internal;
+#: private ranges and localhost cover any operator-internal service.
+_INTERNAL_HOSTS = re.compile(
+    r"(?:https?://|www\.)?(?:localhost|\d{1,3}(?:\.\d{1,3}){3}"
+    r"|(?:[\w-]+\.)*(?:internal|local|intranet|corp|lan|staging|dev)(?::\d+)?)"
+    r"(?:/[\w./?%&=+-]*)?",
+    re.IGNORECASE,
+)
+
+#: Private IPv4 ranges written as hostnames (10.x, 192.168.x, 172.16-31.x).
+_PRIVATE_IP = re.compile(
+    r"\b(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}"
+    r"|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})\b"
+)
+
+#: Secret material that must never appear in a reply (CLAUDE.md §9, §13 N7):
+#: key-shaped tokens, credential assignments, and connection strings.
+_SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("credential_assignment", re.compile(r"(?:api[_\s-]?key|secret|password|passwd|token|credential)\s*[:=]\s*\S{6,}", re.IGNORECASE)),
+    # "sk_live_..." and friends: prefix, separator, then a long run of
+    # digits/letters that may include underscores (sk_live_9f8a...b0c).
+    ("secret_token", re.compile(r"\b(?:sk|pk|api|key|tok|sess|ghp|gho|xox[baprs]|AKIA|AIza)[_\-][A-Za-z0-9_\-]{12,}")),
+    ("connection_string", re.compile(r"(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis|amqp)://\S+", re.IGNORECASE)),
+    ("bearer_token", re.compile(r"\bBearer\s+[A-Za-z0-9._~+/-]{16,}=*", re.IGNORECASE)),
+    ("aws_access_key", re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")),
+)
+
+#: A payment card (13-19 digits, optional spaces/dashes) — customer PII that
+#: never belongs in a support reply.
+_CARD_NUMBER = re.compile(r"\b(?:\d[ -]?){13,19}\b")
+
+#: Placeholder *suffixes* that mark example values (checked at the end of the
+#: matched token, so a real key that merely contains "test" is still caught).
+_PLACEHOLDER_SUFFIX = re.compile(
+    r"(?:[-_.]?(?:example|placeholder|sample|dummy|test|demo|your|mine|redacted|masked)"
+    r"[-_.]?[A-Za-z0-9]*"
+    r"|[-_.]?x{3,}[-_.A-Za-z0-9]*"
+    r"|<[^>]+>|\{[^}]+\})$"
+)
+
+
+@dataclass(frozen=True)
+class OutputValidation:
+    """Result of :func:`validate_customer_output`.
+
+    ``ok`` is True when no violation was found; ``violations`` lists the
+    stable violation names (audit-friendly, deduplicated); ``risk`` is
+    ``"high"`` when validation failed (PLAN_PHASE Phase 7: "that failure is
+    defined as risk ``high``") and ``None`` otherwise, so the graph node can
+    raise the run's risk directly from the result.
+    """
+
+    ok: bool
+    violations: tuple[str, ...]
+    risk: str | None
+
+
+def _is_placeholder(match: re.Match[str]) -> bool:
+    """True when the matched token is a documentation placeholder, not a real secret.
+
+    Checked at the token's end (``sk_live_...-example``, ``4111-xxxx-xxxx``,
+    ``<your-key>``, ``{api_key}``) so genuine keys that happen to contain a
+    placeholder word in the middle are still flagged.
+    """
+    token = match.group(0)
+    if "<" in token or "{" in token:
+        return True
+    return bool(_PLACEHOLDER_SUFFIX.search(token))
+
+
+def validate_customer_output(
+    reply: str,
+    *,
+    allowed_customers: tuple[str, ...] = (),
+    forbidden_customers: tuple[str, ...] = (),
+) -> OutputValidation:
+    """Validate a drafted customer-facing reply before it is shown (N5).
+
+    Blocks (CLAUDE.md §9): **internal URLs** (localhost, internal hosts,
+    private IPs), **secrets** (key-shaped tokens, credential assignments,
+    connection strings, bearer tokens, AWS keys, card numbers), and
+    **another customer's data** — any email or customer reference that is
+    not in ``allowed_customers`` (e.g. the ticket owner) while appearing in
+    ``forbidden_customers`` (other customers' known identifiers).
+
+    Deterministic and pure. ``reply`` must be the final text; the check runs
+    again at send time in Phase 11 — this is the first gate. Any violation
+    sets ``risk="high"``; the caller (Phase 10/11) blocks the reply or
+    escalates instead of shipping it.
+    """
+    text = reply or ""
+    violations: list[str] = []
+
+    def add(name: str) -> None:
+        if name not in violations:
+            violations.append(name)
+
+    # 1. Internal URLs and hosts.
+    if _INTERNAL_HOSTS.search(text) or _PRIVATE_IP.search(text):
+        add("internal_url")
+
+    # 2. Secrets (key-shaped tokens and credential assignments).
+    for name, pattern in _SECRET_PATTERNS:
+        if any(not _is_placeholder(m) for m in pattern.finditer(text)):
+            add(name)
+
+    # 3. Card numbers — unless they are documentation placeholders.
+    if any(not _is_placeholder(m) for m in _CARD_NUMBER.finditer(text)):
+        add("card_number")
+
+    # 4. Another customer's data.
+    emails = {m.group(0).lower() for m in re.finditer(r"[\w.+-]+@[\w.-]+\.\w{2,}", text)}
+    forbidden_emails = {e.lower() for e in forbidden_customers}
+    if emails & (forbidden_emails - {e.lower() for e in allowed_customers}):
+        add("other_customer_email")
+    refs = {m.group(0) for m in re.finditer(r"\bCD-\d{4}\b", text)}
+    forbidden_refs = {r for r in forbidden_customers if r.upper().startswith("CD-")}
+    if refs & (forbidden_refs - {r.upper() for r in allowed_customers}):
+        add("other_customer_ref")
+
+    return OutputValidation(
+        ok=not violations,
+        violations=tuple(violations),
+        risk="high" if violations else None,
+    )
+
+
+__all__ = ["InjectionScan", "OutputValidation", "scan_for_injection", "validate_customer_output"]
