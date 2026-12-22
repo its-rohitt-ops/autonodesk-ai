@@ -3,12 +3,12 @@
 
 # Learned in this project
 
-- Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest backend/tests -q 2>&1 | Select-O…` works here (passed 30x, last 2026-12-21). Use it to verify changes.
-- Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest backend/tests/unit/test_output_v…` works here (passed 5x, last 2026-12-21). Use it to verify changes.
+- Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest backend/tests -q 2>&1 | Select-O…` works here (passed 33x, last 2026-12-22). Use it to verify changes.
+- Tests: `$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python.exe -m pytest "backend/tests/workflow/test_graph_run.py::TestRunApi…` works here (passed 7x, last 2026-12-22). Use it to verify changes.
 - Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest "backend/tests/workflow/test_nod…` has failed 2x and never passed; check why before relying on it.
-- Tests: `$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python -m pytest backend/tests/ -q --no-header 2>&1 | Select-Object -Last 5` has failed 2x and never passed; check why before relying on it.
+- Tests: `$env:PYTHONIOENCODING="utf-8"; $env:PYTHONPATH="."; .venv\Scripts\python.exe -m pytest backend/tests -q --no-header -p …` has failed 2x and never passed; check why before relying on it.
+- Lint / type check: `$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python.exe -m ruff check agents/nodes/resolution.py agents/nodes/__init__.…` works here (passed 2x, last 2026-12-21). Use it to verify changes.
 - Lint / type check: `.venv\Scripts\python.exe -m ruff check agents/ 2>&1` works here (passed 2x, last 2026-12-21). Use it to verify changes.
-- Lint / type check: `.venv\Scripts\python.exe -m ruff check agents/nodes/ backend/tests/workflow/test_nodes_supervisor.py 2>&1` works here (passed 2x, last 2026-12-21). Use it to verify changes.
 - Lint / type check: `$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python.exe -m ruff check backend/app/core/database.py backend/app/main.py …` has failed 2x and never passed; check why before relying on it.
 - Lint / type check: `$env:PYTHONIOENCODING="utf-8"; .venv\Scripts\python.exe -m ruff check memory/ backend/tests/memory/ --output-format con…` has failed 4x and never passed; check why before relying on it.
 

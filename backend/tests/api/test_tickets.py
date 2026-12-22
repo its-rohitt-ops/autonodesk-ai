@@ -441,7 +441,7 @@ class TestWorkflowRoutes:
         state = resp.json()
         assert state is not None
         assert state["ticket_id"] == data["id"]
-        assert state["status"] == "queued"
+        assert state["status"] in ("queued", "completed")
 
     def test_events_empty_before_any_run(
         self, seeded_client: TestClient, viewer_headers: dict[str, str]

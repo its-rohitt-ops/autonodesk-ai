@@ -179,8 +179,12 @@ class SupportState(TypedDict, total=False):
     without merge rules, for specialists that do not run inside the graph).
     """
 
+    workflow_id: NotRequired[str]
     ticket_id: str
     ticket_reference: str
+    customer_id: NotRequired[str | None]
+    subject: NotRequired[str]
+    body: NotRequired[str]
 
     classification: NotRequired[Classification | None]
     severity: NotRequired[SeverityAssessment | None]
@@ -200,7 +204,14 @@ class SupportState(TypedDict, total=False):
 
 #: The plain keys the workflow service seeds before the first node runs
 #: (``agents.state`` has no opinion about *which* ticket, only how to merge).
-INITIAL_STATE_KEYS: tuple[str, ...] = ("ticket_id", "ticket_reference")
+INITIAL_STATE_KEYS: tuple[str, ...] = (
+    "ticket_id",
+    "ticket_reference",
+    "customer_id",
+    "subject",
+    "body",
+    "workflow_id",
+)
 
 
 def initial_state(ticket_id: str, ticket_reference: str = "") -> dict[str, Any]:
