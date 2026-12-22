@@ -375,7 +375,7 @@ class TestTicketSummary:
         assert update["token_usage"] == {}
 
 
-# ── The tracing seam (P10-6 lands the real one) ──────────────────────────────
+# ── The tracing seam (the real tracer lives in test_tracing.py) ──────────────
 
 
 class TestTracingSeam:
@@ -384,8 +384,8 @@ class TestTracingSeam:
 
     @pytest.mark.asyncio
     async def test_a_run_writes_no_workflow_events(self) -> None:
-        # F13 is P10-6. Until then the seam records nothing, so nothing can
-        # leak a raw prompt into workflow_events.
+        # P10-6 events go to workflow_events in the database, never into the
+        # node's partial dict: the state contract is unchanged.
         update = await understand_ticket(state_for("t-1"))
         assert "workflow_events" not in update
         assert all(

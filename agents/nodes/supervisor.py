@@ -99,6 +99,7 @@ async def understand_ticket(state: SupportState) -> SupportUpdate:
     """
     node = NODE_UNDERSTAND_TICKET
     tracer = tracer_for(state)
+    await tracer.started(node)
     started = time.perf_counter()
     text = ticket_text(state)
 
@@ -119,6 +120,7 @@ async def understand_ticket(state: SupportState) -> SupportUpdate:
     await record_llm(
         tracer, node, usage, (time.perf_counter() - started) * 1000, "classification"
     )
+    await tracer.completed(node)
     logger.info(
         "understand_ticket completed",
         extra={
@@ -152,6 +154,7 @@ async def classify_severity(state: SupportState) -> SupportUpdate:
     """
     node = NODE_CLASSIFY_SEVERITY
     tracer = tracer_for(state)
+    await tracer.started(node)
     started = time.perf_counter()
     text = ticket_text(state)
 
@@ -162,6 +165,7 @@ async def classify_severity(state: SupportState) -> SupportUpdate:
     await record_llm(
         tracer, node, usage, (time.perf_counter() - started) * 1000, "severity"
     )
+    await tracer.completed(node)
     logger.info(
         "classify_severity completed",
         extra={"node": node, "severity": assessment.severity},
@@ -207,6 +211,7 @@ async def ticket_summary(state: SupportState) -> SupportUpdate:
     """
     node = NODE_TICKET_SUMMARY
     tracer = tracer_for(state)
+    await tracer.started(node)
     started = time.perf_counter()
 
     classification = _classification(state)
@@ -232,6 +237,7 @@ async def ticket_summary(state: SupportState) -> SupportUpdate:
     await record_llm(
         tracer, node, {}, (time.perf_counter() - started) * 1000, "summary"
     )
+    await tracer.completed(node)
     logger.info(
         "ticket_summary completed",
         extra={"node": node, "persisted": not errors, "tags": len(summary.tags)},
