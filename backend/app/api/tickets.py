@@ -23,7 +23,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
@@ -32,6 +32,7 @@ from backend.app.core.database import get_sync_engine
 from backend.app.core.security import require_role
 from backend.app.models.entities import Profile
 from backend.app.schemas.common import Category, Role, Severity, TicketStatus
+from backend.app.services.workflow_service import run_workflow_background
 from backend.app.services.ticket_service import (
     TicketServiceError,
     add_reply,
@@ -346,20 +347,25 @@ def _escalate_sync(ticket_id: str, body: Any) -> JSONResponse:
 
 
 @router.post("/{ticket_id}/run", status_code=202)
-async def run_route(request: Request, ticket_id: str) -> Any:
-    """Start the workflow (agent+); execution lands in Phase 10.
+async def run_route(request: Request, background_tasks: BackgroundTasks, ticket_id: str) -> Any:
+    """Start the workflow (agent+) and execute it in the background (P10-5).
 
-    Phase 4 enforces the conflict rules only: 409 when the workflow is
-    ``waiting_for_approval``, ``running``, or the ticket is resolved/closed.
+    The 202 body is the queued run (contract §3.8): ``workflow_id``,
+    ``ticket_id``, ``status="queued"``, and the ticket detail.  The conflict
+    rules stay where they were (``ticket_service.start_run``): 409 when the
+    workflow is ``waiting_for_approval`` or ``running``, or the ticket is
+    resolved/closed.  Execution itself is a ``BackgroundTasks`` job —
+    :func:`workflow_service.run_workflow_background` — so the response is not
+    held open while the graph runs; the UI polls ``GET …/workflow`` instead.
     """
     profile = await _agent(request)
     if isinstance(profile, JSONResponse):
         return profile
 
-    return await run_in_threadpool(_run_sync, ticket_id)
+    return await run_in_threadpool(_run_sync, background_tasks, ticket_id)
 
 
-def _run_sync(ticket_id: str) -> JSONResponse:
+def _run_sync(background_tasks: BackgroundTasks, ticket_id: str) -> JSONResponse:
     with _session_factory() as session:
         try:
             ticket = get_ticket(session, ticket_id)
@@ -370,13 +376,22 @@ def _run_sync(ticket_id: str) -> JSONResponse:
         except TicketServiceError as exc:
             return _error(exc.status_code, exc.message)
         detail = get_ticket_detail(session, ticket)
-        payload = {
-            "workflow_id": run.id,
-            "ticket_id": run.ticket_id,
-            "status": run.status,
+        run_id, ticket_reference, thread_id = run.id, ticket.reference, run.thread_id
+    # The session is closed before the job is queued: the graph runs its own
+    # short sessions on the sync engine (workflow_service), so this request's
+    # session must not outlive the 202 it returned.
+    background_tasks.add_task(
+        run_workflow_background, run_id, ticket_id, ticket_reference, thread_id
+    )
+    return JSONResponse(
+        status_code=202,
+        content={
+            "workflow_id": run_id,
+            "ticket_id": ticket_id,
+            "status": "queued",
             "ticket": detail,
-        }
-    return JSONResponse(status_code=202, content=payload)
+        },
+    )
 
 
 # ── GET /tickets/{ticket_id}/workflow ───────────────────────────────────────
