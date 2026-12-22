@@ -84,6 +84,7 @@ async def customer_context(state: SupportState) -> SupportUpdate:
     """
     node = NODE_CUSTOMER_CONTEXT
     tracer = tracer_for(state)
+    await tracer.started(node)
     started = time.perf_counter()
 
     customer_id = str(state.get("customer_id") or "")
@@ -96,6 +97,7 @@ async def customer_context(state: SupportState) -> SupportUpdate:
     await record_llm(
         tracer, node, usage, (time.perf_counter() - started) * 1000, "customer_context"
     )
+    await tracer.completed(node)
     logger.info(
         "customer_context completed",
         extra={"node": node, "found": context.found, "customer_id": customer_id},
@@ -125,6 +127,7 @@ async def knowledge_retrieval(state: SupportState) -> SupportUpdate:
     """
     node = NODE_KNOWLEDGE_RETRIEVAL
     tracer = tracer_for(state)
+    await tracer.started(node)
     started = time.perf_counter()
 
     classification = state.get("classification")
@@ -139,6 +142,7 @@ async def knowledge_retrieval(state: SupportState) -> SupportUpdate:
     await record_llm(
         tracer, node, usage, (time.perf_counter() - started) * 1000, "knowledge"
     )
+    await tracer.completed(node)
     logger.info(
         "knowledge_retrieval completed",
         extra={
@@ -172,6 +176,7 @@ async def troubleshooting(state: SupportState) -> SupportUpdate:
     """
     node = NODE_TROUBLESHOOTING
     tracer = tracer_for(state)
+    await tracer.started(node)
     started = time.perf_counter()
 
     classification = state.get("classification")
@@ -189,6 +194,7 @@ async def troubleshooting(state: SupportState) -> SupportUpdate:
     await record_llm(
         tracer, node, usage, (time.perf_counter() - started) * 1000, "diagnosis"
     )
+    await tracer.completed(node)
     logger.info(
         "troubleshooting completed",
         extra={

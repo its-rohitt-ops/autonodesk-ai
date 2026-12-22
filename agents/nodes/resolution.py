@@ -90,6 +90,7 @@ async def resolution_planning(state: SupportState) -> SupportUpdate:
     """
     node = NODE_RESOLUTION_PLANNING
     tracer = tracer_for(state)
+    await tracer.started(node)
     started = time.perf_counter()
 
     classification = state.get("classification")
@@ -109,6 +110,7 @@ async def resolution_planning(state: SupportState) -> SupportUpdate:
     await record_llm(
         tracer, node, usage, (time.perf_counter() - started) * 1000, "resolution_plan"
     )
+    await tracer.completed(node)
     logger.info(
         "resolution_planning completed",
         extra={
@@ -141,6 +143,7 @@ async def risk_check(state: SupportState) -> SupportUpdate:
     """
     node = NODE_RISK_CHECK
     tracer = tracer_for(state)
+    await tracer.started(node)
     started = time.perf_counter()
 
     classification = state.get("classification")
@@ -154,6 +157,7 @@ async def risk_check(state: SupportState) -> SupportUpdate:
     await record_llm(
         tracer, node, {}, (time.perf_counter() - started) * 1000, "risk"
     )
+    await tracer.completed(node)
     logger.info(
         "risk_check completed",
         extra={"node": node, "risk": assessment.risk, "reasons": len(assessment.reasons)},
@@ -190,6 +194,7 @@ async def execute_resolution(state: SupportState) -> SupportUpdate:
     """
     node = NODE_EXECUTE_RESOLUTION
     tracer = tracer_for(state)
+    await tracer.started(node)
     started = time.perf_counter()
 
     plan = state.get("plan")
@@ -231,6 +236,7 @@ async def execute_resolution(state: SupportState) -> SupportUpdate:
 
     await record_tool_calls(tracer, node, results)
     await record_llm(tracer, node, {}, (time.perf_counter() - started) * 1000, "resolution")
+    await tracer.completed(node)
     logger.info(
         "execute_resolution completed",
         extra={
