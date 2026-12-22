@@ -51,6 +51,14 @@ from agents.nodes.investigate import (
     knowledge_retrieval,
     troubleshooting,
 )
+from agents.nodes.decide import (
+    NODE_ESCALATION,
+    NODE_HUMAN_APPROVAL,
+    NODE_MEMORY_UPDATE,
+    escalation,
+    human_approval,
+    memory_update,
+)
 from agents.nodes.resolution import (
     NODE_EXECUTE_RESOLUTION,
     NODE_RESOLUTION_PLANNING,
@@ -83,19 +91,22 @@ GRAPH_NODES: tuple[str, ...] = (
     NODE_TROUBLESHOOTING,
     NODE_RESOLUTION_PLANNING,
     NODE_RISK_CHECK,
-    "escalation",
-    "human_approval",
+    NODE_ESCALATION,
+    NODE_HUMAN_APPROVAL,
     NODE_EXECUTE_RESOLUTION,
     NODE_TICKET_SUMMARY,
-    "memory_update",
+    NODE_MEMORY_UPDATE,
 )
 
 __all__ = [
     "GRAPH_NODES",
     "NODE_CLASSIFY_SEVERITY",
     "NODE_CUSTOMER_CONTEXT",
+    "NODE_ESCALATION",
     "NODE_EXECUTE_RESOLUTION",
+    "NODE_HUMAN_APPROVAL",
     "NODE_KNOWLEDGE_RETRIEVAL",
+    "NODE_MEMORY_UPDATE",
     "NODE_RESOLUTION_PLANNING",
     "NODE_RISK_CHECK",
     "NODE_TICKET_SUMMARY",
@@ -103,8 +114,11 @@ __all__ = [
     "NODE_UNDERSTAND_TICKET",
     "classify_severity",
     "customer_context",
+    "escalation",
     "execute_resolution",
+    "human_approval",
     "knowledge_retrieval",
+    "memory_update",
     "node_ids",
     "resolution_planning",
     "risk_check",

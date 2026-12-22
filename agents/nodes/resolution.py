@@ -169,7 +169,7 @@ async def risk_check(state: SupportState) -> SupportUpdate:
 
 
 async def execute_resolution(state: SupportState) -> SupportUpdate:
-    """Record the plan's actions and run the ones no approval blocks (F8/F9).
+    """Record the plan's actions and run them, gated by the ``_approved`` flag (F8/F9).
 
     Two jobs, in this order:
 
@@ -178,11 +178,13 @@ async def execute_resolution(state: SupportState) -> SupportUpdate:
        from the ticket screen in Phase 11, so it must exist before the gate is
        reached.
     2. **Execute** — every action is offered to
-       :func:`~backend.app.tools.registry.get_tool_registry` with
-       ``approved=False``; **this node never grants approval**.  A consequential
-       action (refund, demo reset) is refused by the gate and recorded as an
-       error entry rather than performed, which is the F9 guarantee: money and
-       account state wait for a human.
+       :func:`~backend.app.tools.registry.get_tool_registry`.  The ``approved``
+       argument is ``True`` only when ``_approved`` is set in the state (the
+       approve path after ``human_approval`` resumed); on the direct low-risk
+       path it is ``False``, so a consequential action (refund, demo reset) is
+       refused by the gate and recorded as an error entry rather than performed.
+       **This node never grants approval itself** — it only reads the flag the
+       human set.
 
     The registry never raises, and a database failure is caught: a refusal or a
     write failure degrades the run into an ``errors`` entry and the route
@@ -214,6 +216,7 @@ async def execute_resolution(state: SupportState) -> SupportUpdate:
             errors.append(f"recording resolution actions failed: {exc}")
 
     registry = registry_module.get_tool_registry()
+    approved = bool(state.get("_approved"))
     results: list[dict[str, Any]] = []
     for action in actions:
         tool = str(action.tool or "")
@@ -229,7 +232,11 @@ async def execute_resolution(state: SupportState) -> SupportUpdate:
             results.append({"tool": tool, "ok": True, "error": None})
             continue
         args.setdefault("ticket_id", ticket_id)
-        result = await registry.execute(tool, args, approved=False)
+        # When the graph reached this node via the approve path (``_approved``
+        # set by ``human_approval`` on resume), gated tools run with
+        # ``approved=True`` so the policy lets them through.  On the direct
+        # (low-risk) path, ``_approved`` is absent and gated tools stay refused.
+        result = await registry.execute(tool, args, approved=approved)
         results.append({"tool": tool, "ok": result.ok, "error": result.error})
         if not result.ok:
             errors.append(f"{tool}: {result.error}")

@@ -35,16 +35,19 @@ from typing import Any
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from agents.graph import run_workflow_once
+from agents.graph import resume_workflow, run_workflow_once
 from agents.state import initial_state
 from backend.app.core.database import get_sync_engine
-from backend.app.repositories.repositories import TicketRepository, WorkflowRunRepository
+from backend.app.repositories.repositories import (
+    TicketRepository,
+    WorkflowRunRepository,
+)
 from backend.app.schemas.common import TicketStatus
 from backend.app.services.ticket_service import TicketServiceError
 
 logger = logging.getLogger(__name__)
 
-__all__ = ["run_workflow_background"]
+__all__ = ["resume_workflow_background", "run_workflow_background"]
 
 
 # ── Small sync session helpers ──────────────────────────────────────────────
@@ -56,11 +59,18 @@ def _jsonable(state: dict[str, Any]) -> dict[str, Any]:
     The state carries Pydantic models (``Classification``, ``SeverityAssessment``,
     ``RiskAssessment``, …); the ``JSON`` column serializes with the stdlib
     encoder, so each model is flattened with ``model_dump(mode="json")`` first.
+
+    The ``__interrupt__`` key (LangGraph's pause signal) is stripped: it holds
+    ``Interrupt`` objects that aren't JSON-serializable, and the presence (or
+    absence) of that key is already captured by ``workflow_runs.status``.
+
     Unknown objects fall back to ``str`` — the blob is for inspection, not for
     re-hydration.
     """
     out: dict[str, Any] = {}
     for key, value in state.items():
+        if key == "__interrupt__":
+            continue  # Not JSON-serializable; status column captures the pause.
         if isinstance(value, BaseModel):
             out[key] = value.model_dump(mode="json")
         else:
@@ -70,6 +80,23 @@ def _jsonable(state: dict[str, Any]) -> dict[str, Any]:
 
 def _session_factory() -> Session:
     return Session(get_sync_engine())
+
+
+def _is_interrupted(state: dict[str, Any] | None) -> bool:
+    """Whether the graph paused at ``human_approval`` (LangGraph ``__interrupt__``).
+
+    When ``interrupt()`` fires inside a node, ``ainvoke`` returns a dict whose
+    ``__interrupt__`` key holds a tuple of ``Interrupt`` objects.  This is the
+    signal the service uses to park the run instead of finishing it.
+    """
+    if state is None:
+        return False
+    raw = state.get("__interrupt__")
+    if raw is None:
+        return False
+    if isinstance(raw, (list, tuple)):
+        return len(raw) > 0
+    return bool(raw)
 
 
 def _mark_running(run_id: str, ticket_id: str) -> None:
@@ -94,25 +121,44 @@ def _finalise(
 ) -> None:
     """Persist the end of a run: state blob, status, finished_at, ticket status.
 
-    On success the run is ``completed``, its state JSON is the shaped state's
-    source for ``GET /tickets/{id}/workflow``, and a ticket that is still
-    ``in_progress`` becomes ``resolved``.  On failure the run is ``error`` with
-    the truncated reason and the ticket stays where it was, so an agent can
-    fix and re-run.
+    Three outcomes, chosen from the state and the error:
+
+    * **Paused for approval** (``__interrupt__`` present, no error) — the run is
+      ``waiting_on_approval``, the ticket ``waiting_on_approval``, and the state
+      blob is saved so a resumed run finds it.  ``finished_at`` stays ``NULL``.
+    * **Finished** (no interrupt, no error) — the run is ``completed``, its state
+      JSON is the shaped state's source for ``GET /tickets/{id}/workflow``, and a
+      ticket that is still ``in_progress`` becomes ``resolved``.
+    * **Failed** (error) — the run is ``error`` with the truncated reason and the
+      ticket stays where it was, so an agent can fix and re-run.
     """
     with _session_factory() as session:
         runs = WorkflowRunRepository(session)
-        if error is None:
+        interrupted = _is_interrupted(state)
+
+        if error is not None:
+            runs.mark_error(run_id, error)
+            session.commit()
+            return
+
+        if interrupted:
             runs.update_state(run_id, _jsonable(state) if state else {})
-            runs.mark_finished(run_id)
+            runs.update(run_id, status="waiting_on_approval")
             tickets = TicketRepository(session)
             ticket = tickets.get(ticket_id)
             if ticket is not None and ticket.status == TicketStatus.IN_PROGRESS:
-                ticket.status = TicketStatus.RESOLVED
+                ticket.status = TicketStatus.WAITING_ON_APPROVAL
             session.commit()
-        else:
-            runs.mark_error(run_id, error)
-            session.commit()
+            return
+
+        runs.update_state(run_id, _jsonable(state) if state else {})
+        runs.mark_finished(run_id)
+        tickets = TicketRepository(session)
+        ticket = tickets.get(ticket_id)
+        if ticket is not None and ticket.status == TicketStatus.IN_PROGRESS:
+            ticket.status = TicketStatus.RESOLVED
+        # If the escalation node already set the status to ESCALATED, leave it.
+        session.commit()
 
 
 # ── The background task FastAPI runs after the 202 ─────────────────────────
@@ -129,26 +175,30 @@ def run_workflow_background(run_id: str, ticket_id: str, ticket_reference: str, 
     """
     try:
         with _session_factory() as session:
-            ticket = TicketRepository(session).get(ticket_id)
+            repo = TicketRepository(session)
+            ticket = repo.get(ticket_id) or repo.get_by_reference(ticket_id)
             if ticket is None:  # pragma: no cover — FK + the route's 404
                 raise TicketServiceError("ticket not found", 404)
-            seed = initial_state(ticket_id, ticket_reference)
+            # Use the UUID for all downstream operations so helpers always find
+            # the ticket row, even when the route was hit with a reference.
+            resolved_id = ticket.id
+            seed = initial_state(resolved_id, ticket_reference)
             seed["workflow_id"] = run_id
             seed["subject"] = ticket.subject
             seed["body"] = ticket.body
             seed["customer_id"] = ticket.customer_id
 
-        _mark_running(run_id, ticket_id)
+        _mark_running(run_id, resolved_id)
         state = run_workflow_once(seed, thread_id)
-    except Exception as exc:  # noqa: BLE001 - a failed run is data, not a crash
+    except Exception as exc:
         logger.exception(
             "workflow run failed",
             extra={"workflow_id": run_id, "ticket_id": ticket_id},
         )
         error = f"{type(exc).__name__}: {exc}"[:500]
         try:
-            _finalise(run_id, ticket_id, None, error)
-        except Exception:  # noqa: BLE001 - the run row must still record it
+            _finalise(run_id, resolved_id, None, error)
+        except Exception:
             logger.exception(
                 "could not record a failed workflow run",
                 extra={"workflow_id": run_id, "ticket_id": ticket_id},
@@ -156,8 +206,8 @@ def run_workflow_background(run_id: str, ticket_id: str, ticket_reference: str, 
         return
 
     try:
-        _finalise(run_id, ticket_id, dict(state), None)
-    except Exception:  # noqa: BLE001 - same rule: a bookkeeping failure is logged
+        _finalise(run_id, resolved_id, dict(state), None)
+    except Exception:
         logger.exception(
             "could not persist a finished workflow run",
             extra={"workflow_id": run_id, "ticket_id": ticket_id},
@@ -165,5 +215,60 @@ def run_workflow_background(run_id: str, ticket_id: str, ticket_reference: str, 
         return
     logger.info(
         "workflow run completed",
+        extra={"workflow_id": run_id, "ticket_id": ticket_id},
+    )
+
+
+# ── Resume a paused run after an approval decision ─────────────────────────
+
+
+def resume_workflow_background(
+    run_id: str, ticket_id: str, decision: dict[str, Any]
+) -> None:
+    """Resume a ``waiting_on_approval`` run with a human's decision (Phase 11, F9).
+
+    Re-invokes the graph with :class:`langgraph.types.Command` carrying
+    ``resume=decision`` on the same ``thread_id``.  The paused
+    ``human_approval`` node's ``interrupt()`` now returns the decision instead
+    of pausing again; the route then runs the approved tools or escalates.
+
+    The approval requests are marked decided by
+    :func:`agents.nodes.decide.human_approval` on resume, not here — this
+    function only drives the graph.  Never raises: a failure is recorded, not
+    re-raised into FastAPI.
+    """
+    try:
+        with _session_factory() as session:
+            run = WorkflowRunRepository(session).get(run_id)
+            if run is None:
+                raise TicketServiceError("workflow run not found", 404)
+            thread_id = run.thread_id
+
+        state = resume_workflow(thread_id, decision)
+    except Exception as exc:
+        logger.exception(
+            "workflow resume failed",
+            extra={"workflow_id": run_id, "ticket_id": ticket_id},
+        )
+        error = f"{type(exc).__name__}: {exc}"[:500]
+        try:
+            _finalise(run_id, ticket_id, None, error)
+        except Exception:
+            logger.exception(
+                "could not record a failed workflow resume",
+                extra={"workflow_id": run_id, "ticket_id": ticket_id},
+            )
+        return
+
+    try:
+        _finalise(run_id, ticket_id, dict(state), None)
+    except Exception:
+        logger.exception(
+            "could not persist a resumed workflow run",
+            extra={"workflow_id": run_id, "ticket_id": ticket_id},
+        )
+        return
+    logger.info(
+        "workflow resume completed",
         extra={"workflow_id": run_id, "ticket_id": ticket_id},
     )
