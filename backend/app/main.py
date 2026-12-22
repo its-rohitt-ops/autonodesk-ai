@@ -93,6 +93,7 @@ app.add_middleware(RequestIdMiddleware)
 
 # ── Routers (Phase 3: auth · Phase 4: tickets, customers · Phase 5: knowledge) ──
 
+from backend.app.api.approvals import router as approvals_router
 from backend.app.api.auth import router as auth_router
 from backend.app.api.customers import router as customers_router
 from backend.app.api.knowledge import router as knowledge_router
@@ -102,6 +103,7 @@ app.include_router(auth_router)
 app.include_router(tickets_router)
 app.include_router(customers_router)
 app.include_router(knowledge_router)
+app.include_router(approvals_router)
 
 
 # ── Health routes (Phase 1) ──────────────────────────────────────────────
