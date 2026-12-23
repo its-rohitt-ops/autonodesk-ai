@@ -49,6 +49,10 @@ node_modules/
 out/
 .turbo/
 coverage/
+next-env.d.ts
+
+# Portable Node toolchain downloaded locally for verification (not a project artifact)
+tools/
 
 # IDE and editor files
 .vscode/*
