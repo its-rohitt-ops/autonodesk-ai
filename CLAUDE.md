@@ -117,18 +117,23 @@ Browser ─HTTPS─▶ Next.js (:3000) ─REST /api/v1 (Bearer JWT, X-Request-ID
 
 ```text
 backend/app/   main.py · api/ · core/ · middleware/ · models/entities.py · schemas/ · repositories/ · services/ · tools/
+backend/tests/ unit/ · api/ · rag/ · agents/ · workflow/ · evaluation/ · deployment/ · conftest.py
 agents/        state.py · graph.py · checkpointer.py · rules.py · prompts.py · nodes/ · specialists/
-rag/           chunking.py · vector_store.py · retriever.py · ingest.py
+rag/           chunking.py · embeddings.py · loaders.py · vector_store.py · retriever.py · ingest.py
 memory/        short_term.py · long_term.py · memory_service.py
-integrations/  protocols.py · mock/services.py · factory.py · mcp/server.py · mcp/client_example.py
+integrations/  protocols.py · factory.py · mock/services.py  (MCP server: not built — see §20)
 frontend/      app/ (App Router) · components/ · lib/ (api.ts, types.ts, hooks.ts, format.ts, cn.ts) · __tests__/
 database/      schema.sql · rls_policies.sql · seed.sql · migrations/
 sample_data/   tickets.json · customers.json · subscriptions.json · workspaces.json · incidents.json
                previous_resolutions.json · products.json · knowledge_base/*.md (15 articles)
-tests/         unit/ · api/ · rag/ · agents/ · workflow/ · evaluation/ · deployment/
-deployment/    aws/ · azure/ · gcp/ · kubernetes/ · docker/ · scripts/
+datasets/      eval_cases.json (13 cases, P9-8)
+deployment/    aws/main.tf · azure/main.tf · gcp/main.tf · kubernetes/*.yaml · scripts/README.md
+               (scaffolds only — no shared modules, no environments/; see §15)
+scripts/       smoke.py · demo_phase11.py · generate_seed_sql.py
+.github/       workflows/ (test.yml, security.yml, docker-build.yml, terraform-validate.yml, _deploy.yml)
+backend/Dockerfile · frontend/Dockerfile · docker-compose.yml  (P14-2/P14-3)
 data/          (git-ignored) support.db · checkpoints.db
-docs/          API_CONTRACT.md (the API contract – source of truth for routes and types)
+docs/          API_CONTRACT.md (the API contract – source of truth for routes and types) · ARCHITECTURE.md
 ```
 
 ---
@@ -315,7 +320,7 @@ tags, summary) → `chunk_article` → embeddings → vector store + BM25 → `r
 - **Output validation (N5):** `validate_customer_output` blocks internal URLs, secrets, other customers'
   data before a reply is shown. Failure raises risk to `high`.
 - **Secrets:** never in code, never in memory notes, never in logs. Only `.env` (git-ignored) and
-  `.env.example` (committed, placeholders only). `tests/deployment` checks no `.env` is committed.
+  `.env.example` (committed, placeholders only). `backend/tests/deployment` checks no `.env` is committed.
 - **JWT:** HS256 via PyJWT, `settings.effective_jwt_secret` (Supabase JWT secret when set). Demo tokens
   expire in 8 h.
 - **Rate limit (N2):** fixed window per client in Redis, `RATE_LIMIT_PER_MINUTE` (demo 120).
@@ -387,19 +392,19 @@ in the same change.
 
 ## 13. Testing and evaluation
 
-Tests run **fully offline** (no API key, no Docker). `tests/conftest.py` sets env vars before importing
+Tests run **fully offline** (no API key, no Docker). `backend/tests/conftest.py` sets env vars before importing
 the app (`DEMO_MODE=true`, `LLM_PROVIDER=fake`, `VECTOR_STORE=memory`, `USE_FAKE_REDIS=true`,
 temp SQLite, `CHECKPOINT_DB_PATH=:memory:`). Auth fixtures: `agent_headers`, `admin_headers`, `viewer_headers`.
 
 | Folder | Proves |
 |---|---|
-| `tests/unit/` | guardrails, tool policy, rules, LLM provider selection, chunking |
-| `tests/api/` | health, request id, auth, RBAC 403s, ticket CRUD, run→poll→complete, refund pause→approve, rejection→escalation, security auto-escalation, injection containment, 404s |
-| `tests/rag/` | ingest count, expected article for key queries, modes, cache, RRF, rerank, filters |
-| `tests/agents/` | one test per specialist behaviour |
-| `tests/workflow/` | graph shape, routing, risk levels, e2e low-risk, pause/resume, rejection, GDPR policy escalation |
-| `tests/evaluation/` | threshold metrics over `datasets/eval_cases.json` |
-| `tests/deployment/` | compose services, Dockerfile hygiene (non-root, HEALTHCHECK), `.env.example` coverage, no committed `.env` |
+| `backend/tests/unit/` | guardrails, tool policy, rules, LLM provider selection, chunking |
+| `backend/tests/api/` | health, request id, auth, RBAC 403s, ticket CRUD, run→poll→complete, refund pause→approve, rejection→escalation, security auto-escalation, injection containment, 404s |
+| `backend/tests/rag/` | ingest count, expected article for key queries, modes, cache, RRF, rerank, filters |
+| `backend/tests/agents/` | one test per specialist behaviour |
+| `backend/tests/workflow/` | graph shape, routing, risk levels, e2e low-risk, pause/resume, rejection, GDPR policy escalation |
+| `backend/tests/evaluation/` | threshold metrics over `datasets/eval_cases.json` |
+| `backend/tests/deployment/` | compose services, Dockerfile hygiene (non-root, HEALTHCHECK), `.env.example` coverage, no committed `.env` |
 | `frontend/__tests__/` | StatusPill, EmptyState, WorkflowSteps.deriveSteps, api helpers |
 
 **Evaluation thresholds – these fail the build:**
@@ -429,21 +434,24 @@ make ingest           # chunk + index knowledge base
 make backend          # FastAPI on :8000
 make demo             # CD-1002 refund end-to-end in terminal (pauses for approval)
 make demo TICKET=CD-1005
-make mcp              # MCP server (read-only tools)
-make test             # backend pytest, ~6 s, offline
+make mcp              # MCP server (read-only tools) — currently exits 1, not implemented
+make test             # backend pytest, offline
 make lint             # ruff
 cd frontend && npm run dev | npm run lint | npm run test -- --run | npm run build
 docker compose config -q && docker compose up --build
-make terraform-validate
-BASE_URL=http://localhost:8000 make smoke
+make terraform-validate  # static scaffold check (terraform binary not installed here)
+BASE_URL=http://localhost:8000 make smoke  # scripts/smoke.py: /health/live + /health/ready
 ```
+
+Full suite: **941 tests pass offline** (verified 2026-12-22), run as
+`.venv/Scripts/python.exe -m pytest backend/tests -q` with `PYTHONPATH=.` and `PYTHONIOENCODING=utf-8`.
 
 Windows: use `.venv/Scripts/python.exe`; `PYTHONPATH` must include `backend` (use `;` separator).
 Set `PYTHONIOENCODING=utf-8` for CLI output with symbols.
 
-Git and GitHub flow is in `Git_GitHub_Workflow_Guide.docx`. Feature branches open against `development`,
+Git and GitHub flow is in `docs/Git_Github_Workflow_Guide.md`. Feature branches open against `development`,
 then `development` promotes to `testing`, then `main`. Remote:
-`https://github.com/anulsasidharan/CloudDesk.git`.
+`https://github.com/its-rohitt-ops/autonodesk-ai.git`.
 
 ---
 
@@ -452,29 +460,35 @@ then `development` promotes to `testing`, then `main`. Remote:
 - **Docker:** `backend/Dockerfile` (multi-stage, `python:3.12-slim`, non-root `app`, `HEALTHCHECK` on
   `/health/live`) built with context = repo root. `frontend/Dockerfile` (`node:22-alpine`,
   `output: "standalone"`, non-root, `HEALTHCHECK` on `/api/health`). Pin base images before production.
-- **Compose:** `frontend → backend → redis, qdrant`, `depends_on: service_healthy`, named volumes,
-  `restart: unless-stopped`.
-- **Terraform:** roots `deployment/{aws,azure,gcp}` compose shared modules
-  (networking, container-registry, secrets, compute, load-balancer, monitoring, redis). Environments are
-  var-files (`environments/{dev,staging,prod}/terraform.tfvars`), never copies of code. Remote state via
-  `backend.hcl` (git-ignored). Secrets only through `TF_VAR_*` env vars, never in committed files.
-- **Mapping:** AWS = ECR/ECS Fargate/ALB/Secrets Manager/CloudWatch · Azure = ACR/Container Apps/Key Vault/
-  Log Analytics · GCP = Artifact Registry/Cloud Run/Secret Manager/Cloud Logging. Supabase, Qdrant Cloud
-  and the LLM API are external on every cloud.
-- **Scripts:** `deployment/scripts/{deploy,build_and_push,smoke_test,rollback,destroy}.sh <cloud> <env>`.
-  `--auto-approve` is refused for staging and prod by the script itself.
-- **CI (GitHub Actions):** `test.yml` (ruff, pytest, npm lint/test/build per matrix), `security.yml`
-  (gitleaks, pip-audit, Trivy, checkov), `docker-build.yml`, `terraform-validate.yml`. Deploy:
-  `_deploy.yml` reusable pipeline `bootstrap-registry → build-and-push → plan → [approval] → apply → smoke`.
-  Prod uses GitHub Environment `prod-apply` with required reviewers. Cloud auth is OIDC, no long-lived keys.
+- **Compose:** `docker-compose.yml` (P14-3): backend (context = repo root, `backend/Dockerfile`, :8000)
+  → frontend (context = `frontend/`, :3000) and redis `7-alpine` (:6379); `depends_on` with
+  `condition: service_healthy`; named volumes; `restart: unless-stopped`. Qdrant is **not** in the
+  compose file — the demo runs `VECTOR_STORE=memory`.
+- **Terraform:** single-file scaffolds `deployment/{aws,azure,gcp}/main.tf` — one `terraform`
+  block, an `aws`/`azurerm`/`google` provider, and PLACEHOLDER variables only (no credentials, no
+  remote backend, no resources yet). They are **honest scaffolds, not deployable code**: no shared
+  modules, no `environments/`, no `backend.hcl` exist. Secrets would go through `TF_VAR_*` env vars,
+  never in committed files.
+- **Mapping (target, not yet built):** AWS = ECR/ECS Fargate/ALB/Secrets Manager/CloudWatch ·
+  Azure = ACR/Container Apps/Key Vault/Log Analytics · GCP = Artifact Registry/Cloud Run/Secret
+  Manager/Cloud Logging. Supabase, Qdrant Cloud and the LLM API are external on every cloud.
+- **Scripts:** `deployment/scripts/README.md` only — the planned
+  `{deploy,build_and_push,smoke_test,rollback,destroy}.sh <cloud> <env>` are not written yet. The
+  only working probe is `scripts/smoke.py` (stdlib, `/health/live` + `/health/ready`).
+- **CI (GitHub Actions, written, not yet run on GitHub):** `test.yml` (ruff, pytest, npm lint/test/build),
+  `security.yml` (gitleaks, pip-audit, Trivy, checkov), `docker-build.yml`, `terraform-validate.yml`.
+  Deploy: `_deploy.yml` reusable pipeline, currently `exit 1` until a caller and credentials exist.
+  Prod uses GitHub Environment `prod-apply` with required reviewers; cloud auth is OIDC, no long-lived keys.
 - **Image tags = git SHA.** The artifact that was tested is the artifact that ships.
 
 ### 15.1 Honest status rule
 
 Track what is **implemented**, **validated locally**, **needs cloud credentials**, and **actually deployed**
-separately. Do not write "deployed" or "passes in CI" until it has. Current state: no cloud credentials
-used; nothing applied to a real account; workflows not executed on GitHub until the repo is pushed with
-secrets configured.
+separately. Do not write "deployed" or "passes in CI" until it has. Current state (2026-12-23):
+all 62 tasks done and **941 tests pass locally**; Dockerfiles/compose written but never built
+(no Docker on this machine); `make smoke` verified against a live uvicorn backend; `make
+terraform-validate` is a static check only (no terraform binary). No cloud credentials used;
+nothing applied to a real account; GitHub Actions not yet executed.
 
 ---
 
@@ -533,38 +547,44 @@ the same principles: policy outside the model, approval gates, audit trail.
 
 ## 19. Phase plan
 
-The 13-phase build is [`PLAN_PHASE.md`](PLAN_PHASE.md). Each phase states a goal, files touched,
-PRD rows covered, tests added, a `make demo` checkpoint, and exit criteria. [`PLAN.md`](PLAN.md)
-is the requirement catalog. [`MEMORY.md`](MEMORY.md) holds locked facts and honest status. The
-agent procedure is [`.cursor/skills/clouddesk-support/SKILL.md`](.cursor/skills/clouddesk-support/SKILL.md).
+All 14 phases are complete — **62 of 62 tasks** (see `TASKS.md`); Phase 14 merged in PR #33.
+`PLAN_PHASE.md` is the 13-phase spec the execution order was mapped from (see the mapping
+table in `TASKS.md`); [`PLAN.md`](PLAN.md) is the requirement catalog. [`MEMORY.md`](MEMORY.md)
+holds locked facts and honest status (its Honest-status table is still dated 2026-12-19 — refresh it
+before quoting it). `PLAN_PHASE.md`'s traceability table uses spec phase numbers, not `TASKS.md`
+numbers — translate via the `TASKS.md` map when cross-checking.
 
-Course documents 00–17 are not in this repo. Phase boundaries follow the dependency order in
-this file. Stage 17 is optional and is not a core exit criterion.
+Course documents 00–17 are not in this repo. Stage 17 is optional and is not a core exit criterion.
 
 | Phase | Name | Status |
 |---|---|---|
-| 1 | Runtime skeleton | in progress |
-| 2 | Persistence and demo data | not started |
-| 3 | Identity and request guards | not started |
-| 4 | Support API | not started |
-| 5 | Knowledge pipeline | not started |
-| 6 | Tools and policy | not started |
-| 7 | Rules and guardrails | not started |
-| 8 | Specialist agents | not started |
-| 9 | Workflow graph and trace | not started |
-| 10 | Approval and escalation | not started |
-| 11 | Memory | not started |
-| 12 | Agent console | not started |
-| 13 | Evaluation and delivery | not started |
+| 1 | Runtime skeleton | ✅ complete |
+| 2 | Persistence and demo data | ✅ complete |
+| 3 | Identity and request guards | ✅ complete |
+| 4 | Support API | ✅ complete |
+| 5 | Knowledge pipeline | ✅ complete |
+| 6 | Tools and mocks | ✅ complete |
+| 7 | Rules and guardrails | ✅ complete |
+| 8 | Memory | ✅ complete |
+| 9 | Specialist agents | ✅ complete |
+| 10 | Workflow graph and trace | ✅ complete |
+| 11 | Approval and escalation | ✅ complete |
+| 12 | Console shell | ✅ complete |
+| 13 | Ticket workflow screen | ✅ complete |
+| 14 | Evaluation and delivery | ✅ complete (P14-1..P14-5; Dockerfiles/compose/CI/Terraform are scaffolds — see §15) |
 
 ---
 
 ## 20. Known gaps and open questions
 
-- `README.md` for Project 1 was referenced by the course documents but was not supplied; section 14
-  commands are taken from the stage docs and must be checked against it.
+- `README.md` is a one-line stub (`# AutonoDesk AI`) and still needs writing — §14 commands
+  are the source it should be checked against.
 - The course documents reference `../docs/…`, `../deployment-agent/…` and `../shared-infrastructure/…`
   that sit outside Project 1. Decide whether they are copied in or referenced.
-- Document counts differ slightly between files (for example tables: 16 in the database doc, 15 data
-  tables in RLS). Treat `database/schema.sql` as the authority once written.
+- `MEMORY.md`'s Honest-status table is dated 2026-12-19 (352 tests, "Phases 5–13 not started")
+  and is stale now that all 62 tasks are done — refresh it before quoting it.
+- MCP server (`integrations/mcp/`, `make mcp`) is not implemented; `make mcp` exits 1.
+  `/mcp/tools` in §12 is the planned route, not a running one.
+- Docker images were never built (no Docker locally), Terraform/CI not validated for real
+  (no terraform binary, no GitHub run). Delivery is scaffolded, not proven.
 - Stage 17 (Agentic DevOps) depends on Stages 13–16; treat it as optional for the core Project 1 completion.

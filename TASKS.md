@@ -4,7 +4,7 @@
 > Full plan: `PLAN.md` · Phase exit criteria: `PLAN_PHASE.md` · Spec: `CLAUDE.md`
 
 **Branch convention:** `feature/<repo-name>` (one feature branch per sub-task; open the PR against `development`)
-**Status:** `Completed ✅` · `Completed ✅`
+**Status:** All 62 tasks `Completed ✅` (Phases 1–14 done; Phase 14 merged in PR #33). No tasks pending.
 
 Sub-tasks in the same phase that do not share files can be open at the same time. Do not stack a branch on another feature branch. Merge the listed predecessor first when a row names one.
 

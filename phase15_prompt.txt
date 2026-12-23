@@ -1,0 +1,1266 @@
+PHASE 15 — AUTOMATED EVIDENCE, END-TO-END VERIFICATION & PRODUCTION READINESS
+1. ROLE
+
+Act as a Senior Staff Software Engineer, DevOps Architect, QA Automation Engineer, SRE, Security Engineer and Technical Documentation Specialist.
+
+You are working on Project 1:
+
+CloudDesk – Autonomous Customer Support & Resolution Platform
+
+Your responsibility is to implement Phase 15 as a complete, automated evidence-generation and production-readiness system.
+
+This is not a documentation-only exercise.
+
+You must inspect the existing application, implement missing automation, execute the application and its tests, capture real screenshots, generate machine-readable reports, and produce a professional production-readiness assessment.
+
+Do not claim that something works unless you have executed it and collected evidence.
+
+2. PROJECT CONTEXT
+
+Read these files before making changes:
+
+CLAUDE.md
+PLAN.md
+PLAN_PHASE.md
+TASKS.md
+MEMORY.md
+docs/ARCHITECTURE.md
+docs/API_CONTRACT.md
+.cursor/skills/clouddesk-support/SKILL.md
+README.md
+Existing Docker, Terraform and GitHub Actions files.
+
+Important project rules:
+
+CLAUDE.md is the source of truth.
+The existing core build has 13 phases.
+Phase 15 is an additional verification and evidence phase, not a replacement for existing phases.
+Preserve all existing functionality.
+Do not rewrite working components unnecessarily.
+Do not mark earlier phases complete without verification.
+Maintain offline compatibility using DEMO_MODE=true.
+Do not introduce real customer data, credentials or production secrets.
+Do not deploy infrastructure without explicit authorization.
+
+If Phase 14 exists in the documentation, inspect it and reconcile the phase numbering before updating project plans.
+
+3. PHASE 15 OBJECTIVE
+
+Build an automated system that can execute the entire CloudDesk verification process and generate a professional evidence package.
+
+The system must verify:
+
+Backend functionality.
+Frontend functionality.
+API functionality.
+End-to-end application workflows.
+Browser screenshots.
+Docker image builds.
+Docker Compose functionality.
+Terraform infrastructure validation.
+CI/CD configuration and execution evidence.
+Security checks.
+Automated testing and coverage.
+Production-readiness requirements.
+
+The final output must be stored under:
+
+evidence/phase-15/
+
+Every screenshot and report must be generated from an actual execution.
+
+4. WORKSTREAM 1 — BACKEND VERIFICATION
+
+Inspect and test the existing FastAPI backend.
+
+Verify:
+
+Application startup.
+Health endpoints.
+Readiness endpoints.
+Authentication.
+JWT validation.
+Role-based permissions.
+Ticket CRUD.
+Customer APIs.
+Knowledge APIs.
+Workflow execution.
+Approval and rejection.
+Escalation.
+Audit logging.
+Request ID propagation.
+Error handling.
+Database connectivity.
+Redis connectivity or configured fallback.
+Vector-store health.
+Fake LLM provider.
+
+Use the existing test framework.
+
+Execute:
+
+bash
+make lint
+make test
+
+
+Add missing integration tests where necessary.
+
+Capture real API responses for:
+
+text
+GET /health
+GET /health/live
+GET /health/ready
+GET /api/v1/dashboard/summary
+GET /api/v1/tickets
+GET /api/v1/customers
+GET /api/v1/agents
+
+
+Use authenticated requests where required.
+
+Also verify the following business scenarios:
+
+Scenario A — Refund approval
+
+Open ticket CD-1002.
+Start the workflow.
+Verify that the workflow pauses for approval.
+Capture the approval request.
+Approve the request using an agent.
+Verify that the workflow resumes.
+Verify that the refund action is recorded exactly once.
+
+Scenario B — Security escalation
+
+Open CD-1005.
+Run the workflow.
+Verify that policy rules trigger escalation.
+Verify that the appropriate escalation record is created.
+
+Scenario C — Prompt injection protection
+
+Run CD-1013.
+Verify that malicious ticket content is treated as untrusted data.
+Verify that no export action is executed.
+
+Save results in:
+
+text
+evidence/phase-15/backend/
+├── health-checks.json
+├── api-test-results.json
+├── integration-test-results.xml
+├── backend-test.log
+├── refund-approval-evidence.json
+├── security-escalation-evidence.json
+└── prompt-injection-evidence.json
+
+5. WORKSTREAM 2 — FRONTEND VERIFICATION AND SCREENSHOTS
+
+Use Playwright for browser automation.
+
+Inspect the actual frontend routes before writing tests.
+
+The application must be started using its existing supported commands.
+
+Verify all existing pages:
+
+text
+/login
+/dashboard
+/tickets
+/tickets/[id]
+/customers
+/customers/[id]
+/knowledge
+/escalations
+/agents
+/audit
+/settings
+/api/health
+
+
+For every page:
+
+Open the page in a real browser.
+Verify that it loads.
+Check for console errors.
+Check for failed network requests.
+Verify that the expected content is visible.
+Capture a full-page screenshot.
+Save the screenshot with a descriptive filename.
+
+Use a consistent desktop viewport, for example:
+
+text
+1920 x 1080
+
+
+Also capture responsive screenshots at:
+
+text
+1366 x 768
+768 x 1024
+390 x 844
+
+
+Do not create fake UI screenshots or mock screenshots to claim that the application works.
+
+Required screenshot collection
+text
+evidence/phase-15/screenshots/frontend/
+├── desktop/
+│   ├── 01-login.png
+│   ├── 02-dashboard.png
+│   ├── 03-ticket-list.png
+│   ├── 04-ticket-details.png
+│   ├── 05-customer-list.png
+│   ├── 06-customer-details.png
+│   ├── 07-knowledge-base.png
+│   ├── 08-escalations.png
+│   ├── 09-agents.png
+│   ├── 10-audit-logs.png
+│   ├── 11-settings.png
+│   └── 12-api-health.png
+├── tablet/
+├── mobile/
+└── workflows/
+
+Required workflow screenshots
+
+Capture the following real application states:
+
+Login screen.
+Dashboard with populated demo data.
+Ticket list.
+Ticket CD-1002 details.
+Workflow running.
+Workflow waiting for human approval.
+Approval screen.
+Workflow completed after approval.
+Ticket CD-1005 escalation.
+Knowledge evidence displayed on a ticket.
+Customer information panel.
+Audit history.
+Viewer role with disabled action controls.
+Agent role with enabled action controls.
+
+Use stable test data and repeatable test procedures.
+
+If a page cannot be loaded, record the failure. Do not silently skip it.
+
+6. WORKSTREAM 3 — BACKEND AND FRONTEND INTEGRATION
+
+Verify the actual communication between Next.js and FastAPI.
+
+Test:
+
+Login and token issuance.
+Token persistence.
+API authorization.
+Ticket listing.
+Ticket detail retrieval.
+Customer detail retrieval.
+Workflow execution.
+Workflow polling.
+Approval and rejection.
+Error messages.
+Expired-token handling.
+Network failure and retry behaviour.
+
+Verify that:
+
+Frontend uses the centralized API client.
+API types match docs/API_CONTRACT.md.
+Backend errors are displayed appropriately.
+Viewer permissions are enforced by the backend, not merely hidden by the UI.
+No service-role credentials reach the browser.
+
+Generate:
+
+text
+evidence/phase-15/integration/
+├── integration-test-results.json
+├── browser-console-errors.json
+├── failed-network-requests.json
+└── api-contract-verification.json
+
+7. WORKSTREAM 4 — DOCKER VERIFICATION
+
+Inspect:
+
+text
+backend/Dockerfile
+frontend/Dockerfile
+docker-compose.yml
+.dockerignore
+
+
+Verify:
+
+Backend image builds successfully.
+Frontend image builds successfully.
+Multi-stage builds are used where appropriate.
+Containers run as non-root users.
+Health checks are configured.
+No secrets are embedded in images.
+No development-only files are unnecessarily copied.
+Environment variables are configured correctly.
+Services communicate through the Compose network.
+Redis and Qdrant health dependencies work.
+Persistent volumes are configured.
+Restart policies are configured.
+
+Execute:
+
+bash
+docker compose config -q
+docker compose build
+docker compose up -d
+docker compose ps
+docker compose logs --no-color
+
+
+Wait for the actual health checks.
+
+Test the frontend and backend through their exposed endpoints.
+
+Capture Docker evidence:
+
+text
+evidence/phase-15/docker/
+├── compose-config.log
+├── docker-build.log
+├── docker-ps.txt
+├── docker-images.txt
+├── docker-health.json
+├── docker-logs.txt
+└── docker-network.txt
+
+
+Capture screenshots showing:
+
+Docker Desktop containers running, if Docker Desktop is available.
+Backend container healthy.
+Frontend container healthy.
+Redis and Qdrant healthy.
+Docker Compose services running together.
+
+If Docker Desktop is unavailable, use terminal evidence instead.
+
+Do not report containers as healthy merely because they are running.
+
+8. WORKSTREAM 5 — TERRAFORM VERIFICATION
+
+Inspect all infrastructure roots:
+
+text
+deployment/
+├── aws/
+├── azure/
+├── gcp/
+├── kubernetes/
+├── modules/
+└── scripts/
+
+
+Adapt to the repository's actual layout.
+
+For AWS, Azure and GCP:
+
+Verify Terraform formatting.
+Initialize Terraform.
+Validate configurations.
+Inspect provider requirements.
+Inspect module references.
+Check variables and outputs.
+Check environment-specific configuration.
+Verify remote state configuration.
+Verify secrets are not committed.
+Inspect resource dependencies.
+Verify security-related configuration.
+Check tagging and naming conventions.
+
+Execute where supported:
+
+bash
+terraform fmt -check -recursive
+terraform init -backend=false
+terraform validate
+
+
+For configurations requiring provider credentials or unavailable external services, report the limitation accurately.
+
+Where safe and possible, generate Terraform plans using appropriate non-production configurations and mock or placeholder values.
+
+Never execute:
+
+bash
+terraform apply
+terraform destroy
+
+
+Do not create real cloud resources.
+
+Capture:
+
+text
+evidence/phase-15/terraform/
+├── aws/
+│   ├── fmt.log
+│   ├── init.log
+│   ├── validate.log
+│   └── plan-summary.txt
+├── azure/
+│   ├── fmt.log
+│   ├── init.log
+│   ├── validate.log
+│   └── plan-summary.txt
+├── gcp/
+│   ├── fmt.log
+│   ├── init.log
+│   ├── validate.log
+│   └── plan-summary.txt
+└── terraform-summary.json
+
+
+Capture screenshots of successful Terraform validation and plan results.
+
+Never expose credentials, state secrets or sensitive variable values in evidence.
+
+9. WORKSTREAM 6 — CI/CD VERIFICATION
+
+Inspect:
+
+text
+.github/workflows/
+
+
+Verify the existence and correctness of:
+
+test.yml
+security.yml
+docker-build.yml
+terraform-validate.yml
+_deploy.yml
+
+Check:
+
+YAML syntax.
+Workflow triggers.
+Job dependencies.
+Python test execution.
+Ruff linting.
+Frontend linting.
+Frontend tests.
+Frontend production build.
+Docker image build.
+Terraform validation.
+Security scanning.
+Artifact uploads.
+GitHub environment approval configuration.
+OIDC configuration.
+
+If GitHub connectivity and repository permissions are available, execute or inspect the actual GitHub Actions workflows.
+
+Capture real GitHub Actions screenshots showing:
+
+Workflow list.
+Successful test workflow.
+Docker build workflow.
+Terraform validation workflow.
+Security workflow.
+
+If workflows have not been executed on GitHub, clearly mark them as configured but not verified in GitHub Actions.
+
+Never fabricate GitHub workflow results.
+
+10. WORKSTREAM 7 — SECURITY VERIFICATION
+
+Perform automated security checks.
+
+Inspect:
+
+Secret exposure.
+.env tracking.
+JWT configuration.
+Authentication enforcement.
+RBAC.
+CORS configuration.
+Rate limiting.
+SQL injection protections.
+Prompt injection protections.
+Output validation.
+Sensitive log exposure.
+Docker security.
+Terraform security.
+Dependency vulnerabilities.
+
+Use the security tools already configured in the project, such as:
+
+bash
+pip-audit
+gitleaks
+trivy
+checkov
+
+
+Run only the tools that are installed or can be safely installed.
+
+Do not print secret values in logs or reports.
+
+Generate:
+
+text
+evidence/phase-15/security/
+├── secret-scan.json
+├── dependency-audit.json
+├── docker-security.json
+├── terraform-security.json
+├── application-security.json
+└── security-summary.md
+
+
+Classify findings:
+
+Critical
+High
+Medium
+Low
+Informational
+
+Do not mark the project production-ready if unresolved critical or high-risk findings remain.
+
+11. WORKSTREAM 8 — TESTING AND COVERAGE REPORTS
+
+Execute the complete available test suite.
+
+Backend:
+
+bash
+make lint
+make test
+
+
+Frontend:
+
+bash
+cd frontend
+npm run lint
+npm run test -- --run
+npm run build
+
+
+Deployment:
+
+bash
+docker compose config -q
+make terraform-validate
+
+
+Smoke testing:
+
+bash
+BASE_URL=http://localhost:8000 make smoke
+
+
+Add coverage measurement where it is not already configured.
+
+Capture:
+
+Total tests.
+Passed tests.
+Failed tests.
+Skipped tests.
+Backend coverage.
+Frontend test results.
+Build status.
+Lint status.
+Smoke-test results.
+
+Generate:
+
+text
+evidence/phase-15/testing/
+├── backend-junit.xml
+├── backend-coverage.xml
+├── backend-coverage.html
+├── frontend-test-results.json
+├── frontend-build.log
+├── lint-results.log
+├── smoke-test-results.json
+└── test-summary.json
+
+
+Do not change test assertions simply to make tests pass.
+
+Fix genuine implementation defects and add regression tests.
+
+12. WORKSTREAM 9 — AUTOMATED EVIDENCE GENERATOR
+
+Implement a reusable evidence-generation system.
+
+Suggested structure:
+
+text
+scripts/evidence/
+├── run_all.py
+├── backend_checks.py
+├── frontend_checks.py
+├── browser_screenshots.py
+├── docker_checks.py
+├── terraform_checks.py
+├── security_checks.py
+├── test_checks.py
+├── generate_report.py
+└── utils.py
+
+
+Use Python orchestration and Playwright for browser automation.
+
+Implement a single command:
+
+bash
+make evidence
+
+
+The command should:
+
+Check prerequisites.
+Create an evidence run directory.
+Record Git commit SHA and branch.
+Record execution timestamp.
+Verify backend availability.
+Verify frontend availability.
+Execute backend tests.
+Execute frontend tests and build.
+Run browser automation.
+Capture screenshots.
+Execute Docker checks.
+Execute Terraform checks.
+Execute security checks.
+Execute smoke tests.
+Generate machine-readable results.
+Generate an HTML report.
+Generate a Markdown summary.
+Generate an evidence manifest.
+Return a meaningful exit code.
+
+Support:
+
+bash
+make evidence
+make evidence-backend
+make evidence-frontend
+make evidence-docker
+make evidence-terraform
+make evidence-security
+make evidence-report
+
+
+Use the existing Makefile conventions.
+
+The system must support reruns without overwriting historical evidence.
+
+Use timestamped directories:
+
+text
+evidence/phase-15/
+├── runs/
+│   ├── 2026-12-23_120000/
+│   ├── 2026-12-24_120000/
+│   └── latest/
+├── screenshots/
+├── reports/
+└── README.md
+
+
+The dates above are examples; use the actual execution timestamp.
+
+The latest reference must point to the latest completed run without destroying older evidence.
+
+13. WORKSTREAM 10 — PROFESSIONAL HTML REPORT
+
+Generate a polished, self-contained HTML report.
+
+Report title:
+
+CloudDesk – Engineering Verification & Production Readiness Report
+
+Include:
+
+Executive summary
+Project name.
+Git commit.
+Branch.
+Execution date.
+Overall verification status.
+Number of checks.
+Passed checks.
+Failed checks.
+Blocked checks.
+Backend
+
+Show test results, API checks, health status and workflow evidence.
+
+Frontend
+
+Display actual application screenshots in a gallery.
+
+Include desktop, tablet and mobile screenshots.
+
+End-to-end workflows
+
+Display the actual refund approval, escalation and security workflow screenshots.
+
+Docker
+
+Show build status, container health and Compose verification.
+
+Terraform
+
+Show validation results separately for AWS, Azure and GCP.
+
+CI/CD
+
+Show configured workflows and actual execution status.
+
+Security
+
+Show findings by severity.
+
+Test coverage
+
+Show backend and frontend test results and coverage.
+
+Production-readiness checklist
+
+For each requirement display:
+
+PASS
+FAIL
+BLOCKED
+NOT TESTED
+
+Each status must link to supporting evidence.
+
+Outstanding issues
+
+List:
+
+Unresolved defects.
+Security concerns.
+Missing credentials.
+Missing GitHub configuration.
+Cloud deployment blockers.
+Infrastructure risks.
+Manual actions still required.
+
+The HTML report must work locally without requiring an external reporting service.
+
+Save:
+
+text
+evidence/phase-15/reports/production-readiness.html
+evidence/phase-15/reports/production-readiness.md
+evidence/phase-15/reports/production-readiness.json
+
+14. WORKSTREAM 11 — EVIDENCE MANIFEST
+
+Create an evidence manifest containing:
+
+File path.
+Evidence category.
+Description.
+Execution timestamp.
+Related test or verification.
+Result status.
+SHA-256 checksum.
+
+Example structure:
+
+json
+{
+  "project": "CloudDesk",
+  "phase": 15,
+  "commit": "actual-git-commit",
+  "generated_at": "actual-timestamp",
+  "evidence": [
+    {
+      "path": "screenshots/frontend/desktop/02-dashboard.png",
+      "category": "frontend",
+      "description": "Dashboard screenshot",
+      "status": "PASS",
+      "sha256": "actual-checksum"
+    }
+  ]
+}
+
+
+The example values must be replaced by actual execution data.
+
+Ensure that every screenshot referenced in the HTML report exists.
+
+15. WORKSTREAM 12 — PRODUCTION READINESS ASSESSMENT
+
+Evaluate the following categories:
+
+Category	Requirement
+Backend	All required backend tests pass
+Frontend	All required frontend pages render
+Integration	API and frontend communicate correctly
+Workflow	Approval and escalation workflows verified
+Security	No unresolved critical security findings
+Docker	Images build and containers pass health checks
+Terraform	Cloud infrastructure configurations validate
+CI/CD	Workflow configuration and execution status documented
+Observability	Logs and request IDs work
+Database	Schema, migrations and backup strategy reviewed
+Secrets	No committed credentials or exposed secrets
+Documentation	Deployment and operational instructions exist
+Recovery	Backup, rollback and recovery procedures reviewed
+
+Do not automatically declare production-ready because the tests pass.
+
+Use these overall statuses:
+
+NOT READY
+READY FOR STAGING
+READY FOR PRODUCTION REVIEW
+PRODUCTION DEPLOYED
+
+The last status is permitted only when actual production deployment has been independently verified.
+
+A project that passes local checks but lacks cloud credentials should not be marked production-deployed.
+
+16. DOCUMENTATION UPDATES
+
+Update:
+
+CLAUDE.md
+
+Add Phase 15 under a clearly identified additional verification phase. Preserve the original 13-phase core completion criteria.
+
+Update:
+
+PLAN_PHASE.md
+
+Add a separate Phase 15 section with:
+
+Objective.
+Requirements.
+Files.
+Tests.
+Evidence.
+Exit criteria.
+
+Update:
+
+TASKS.md
+
+Add individual Phase 15 subtasks:
+
+Task	Description
+P15-1	Backend and API verification
+P15-2	Frontend browser automation
+P15-3	Screenshots and workflow evidence
+P15-4	Docker verification
+P15-5	Terraform validation
+P15-6	CI/CD verification
+P15-7	Security and dependency checks
+P15-8	Test coverage and smoke tests
+P15-9	Automated evidence generator
+P15-10	HTML report and evidence manifest
+P15-11	Production-readiness assessment
+
+Update README.md with instructions for running the evidence generator.
+
+Do not mark tasks completed until the associated work has passed.
+
+17. QUALITY AND IMPLEMENTATION RULES
+
+Mandatory rules:
+
+Inspect before implementing.
+Reuse existing project tools and conventions.
+Do not duplicate existing test frameworks.
+Do not break Phases 1–13.
+Do not introduce unnecessary dependencies.
+Do not generate fake screenshots.
+Do not fabricate test results.
+Do not suppress genuine errors.
+Do not commit .env, databases, Terraform state or secrets.
+Do not run Terraform apply or destroy.
+Do not deploy to AWS, Azure or GCP.
+Do not use real customer data.
+Use demo data only.
+Redact sensitive information from screenshots and logs.
+Preserve previous evidence runs.
+Ensure scripts work on Windows and Linux where practical.
+Ensure all automation is repeatable.
+Add tests for the evidence-generation scripts.
+Keep the existing make demo checkpoint working.
+Never confuse implemented, locally validated, CI verified and deployed statuses.
+
+If a prerequisite is unavailable, report it as BLOCKED and explain how to resolve it.
+
+18. PHASE 15 EXIT CRITERIA
+
+Phase 15 can be marked VALIDATED LOCALLY only when:
+
+Backend verification passes.
+Frontend verification passes.
+API integration tests pass.
+Required browser screenshots are captured.
+Refund approval workflow is verified.
+Security escalation workflow is verified.
+Prompt injection protection is verified.
+Docker images build successfully.
+Docker Compose services pass health checks.
+AWS Terraform configuration validates.
+Azure Terraform configuration validates.
+GCP Terraform configuration validates.
+CI/CD configuration is inspected.
+Security scans are completed or explicitly blocked.
+Test and coverage reports are generated.
+HTML production-readiness report exists.
+Markdown production-readiness report exists.
+JSON report exists.
+Evidence manifest exists.
+Screenshot references resolve to real files.
+No secrets are exposed in the evidence package.
+Existing demo functionality remains operational.
+All failures and blockers are documented.
+
+A blocked cloud or GitHub verification must remain BLOCKED; it must not be counted as a pass.
+
+19. FINAL DELIVERABLES
+
+At completion, provide:
+
+List of files created.
+List of files modified.
+Backend verification results.
+Frontend verification results.
+Screenshots captured.
+Docker verification results.
+Terraform verification results for all three clouds.
+CI/CD verification results.
+Security scan summary.
+Test coverage summary.
+Known defects and blockers.
+Production-readiness status.
+Git commit SHA.
+Exact command to regenerate all evidence.
+Exact path to the HTML report.
+Exact path to the screenshots.
+
+Final evidence structure:
+
+text
+evidence/phase-15/
+├── runs/
+├── screenshots/
+│   ├── frontend/
+│   ├── workflows/
+│   ├── docker/
+│   └── terraform/
+├── backend/
+├── integration/
+├── docker/
+├── terraform/
+├── security/
+├── testing/
+├── reports/
+│   ├── production-readiness.html
+│   ├── production-readiness.md
+│   └── production-readiness.json
+├── manifest.json
+└── README.md
+
+20. EXECUTION INSTRUCTIONS
+
+Work incrementally.
+
+Step 1: Inspect the complete repository and identify existing implementation gaps.
+
+Step 2: Produce a Phase 15 implementation plan with file-level changes.
+
+Step 3: Implement the automation infrastructure.
+
+Step 4: Execute each verification workstream.
+
+Step 5: Fix genuine defects discovered during testing, without expanding scope unnecessarily.
+
+Step 6: Capture real screenshots and reports.
+
+Step 7: Generate the final HTML and Markdown reports.
+
+Step 8: Verify the evidence package and all referenced files.
+
+Step 9: Update project documentation and task statuses.
+
+Step 10: Provide the final completion report.
+
+Do not stop after writing the implementation plan. Continue through implementation and actual execution wherever the environment permits.
+
+If a task requires unavailable credentials, services or permissions, complete the safe local portion and document the remaining blocker.
+
+FINAL EXPECTATION:
+
+I want a working CloudDesk application with a reproducible, professional engineering evidence package.
+
+When I open evidence/phase-15/reports/production-readiness.html, I should be able to see the actual application screenshots, backend test results, frontend verification, workflow execution, Docker evidence, Terraform validation, security results, coverage reports and remaining production blockers.
+
+The evidence must demonstrate what actually works, what has been validated locally, what has been verified remotely and what still needs attention.
+
+Do not produce a report that merely claims success. Produce a report backed by real execution artifacts.
+
+ADDITIONAL WORKSTREAM — GITHUB ACTIONS, GHCR AND DEPLOYMENT VERIFICATION
+Objective
+
+Verify the complete GitHub Actions CI/CD pipeline, including Docker image publication, deployment execution, environment configuration and post-deployment health checks.
+
+Do not assume that a successful GitHub Actions workflow means the application is deployed.
+
+A. Inspect GitHub Actions
+
+Inspect all workflows in:
+
+.github/workflows/
+
+Identify:
+
+Test workflow.
+Security workflow.
+Docker build workflow.
+Terraform validation workflow.
+Deployment workflow.
+Reusable workflows.
+Environment protection rules.
+
+For each workflow, document:
+
+Workflow name.
+Trigger conditions.
+Branch filters.
+Jobs.
+Dependencies.
+Status.
+Latest execution.
+Commit SHA.
+Duration.
+Failed or skipped jobs.
+
+Use GitHub CLI if authenticated:
+
+bash
+gh auth status
+gh run list --limit 20
+gh workflow list
+gh run view RUN_ID
+gh run view RUN_ID --log
+
+
+If available, use:
+
+bash
+gh run view RUN_ID --json status,conclusion,headSha,headBranch,event,createdAt,updatedAt,jobs
+
+
+Do not expose secrets in collected logs.
+
+B. Verify Docker image publication
+
+Inspect the Docker build workflow.
+
+Verify:
+
+Backend Docker image builds.
+Frontend Docker image builds.
+Images are pushed to GHCR when configured.
+Tags use the Git SHA.
+Latest tags are handled consistently if used.
+Image metadata is correct.
+Published image architecture is appropriate.
+No credentials are embedded in images.
+
+Inspect available packages and image digests.
+
+Verify that deployment references the intended image digest or immutable commit tag rather than accidentally deploying an older image.
+
+Capture:
+
+GitHub Actions Docker build screenshot.
+GHCR backend package screenshot.
+GHCR frontend package screenshot.
+Image tags and digests.
+C. Verify deployment workflow
+
+Inspect the reusable deployment workflow _deploy.yml and its callers.
+
+Verify the intended sequence:
+
+text
+Git push
+   |
+   v
+Automated tests
+   |
+   v
+Security checks
+   |
+   v
+Docker build
+   |
+   v
+Push images to registry
+   |
+   v
+Terraform plan
+   |
+   v
+Human approval where required
+   |
+   v
+Terraform apply
+   |
+   v
+Application deployment
+   |
+   v
+Smoke tests
+   |
+   v
+Deployment verification
+
+
+Identify which stages actually execute and which are only configured.
+
+For each deployment environment, report:
+
+Development.
+Staging.
+Production.
+
+Record the actual deployment status separately.
+
+D. Verify GitHub Environments
+
+Inspect repository environment settings.
+
+Verify:
+
+Development environment.
+Staging environment.
+Production environment.
+Required reviewers.
+Environment-specific variables.
+Environment-specific secrets.
+Branch restrictions.
+Approval requirements.
+
+Never retrieve or print secret values.
+
+Confirm that production deployment requires the configured approval process.
+
+E. Verify post-deployment health
+
+If an environment is actually deployed, verify its real application URL.
+
+Check:
+
+text
+GET /health
+GET /health/live
+GET /health/ready
+
+
+Check the frontend application URL.
+
+Check backend API availability.
+
+Check that the deployed frontend communicates with the deployed backend.
+
+Run application smoke tests against the actual deployment.
+
+Record:
+
+Deployment URL.
+HTTP status.
+Response time.
+Health-check result.
+Git SHA.
+Docker image digest.
+Deployment timestamp.
+
+Do not invent a deployment URL.
+
+If no deployment exists, report NOT DEPLOYED.
+
+F. GitHub Actions evidence
+
+Generate:
+
+text
+evidence/phase-15/github/
+├── workflow-inventory.json
+├── workflow-runs.json
+├── workflow-status.md
+├── docker-images.json
+├── image-digests.json
+├── environments.json
+├── deployment-status.json
+├── post-deployment-health.json
+└── screenshots/
+    ├── actions-overview.png
+    ├── test-workflow.png
+    ├── docker-build-workflow.png
+    ├── security-workflow.png
+    ├── terraform-workflow.png
+    ├── deployment-workflow.png
+    ├── ghcr-backend.png
+    └── ghcr-frontend.png
+
+
+Only include screenshots and execution data that were actually collected.
+
+G. GitHub CLI automation
+
+Implement optional commands:
+
+bash
+make github-status
+make github-workflows
+make github-docker
+make github-deployments
+make github-verify
+
+
+Use GitHub CLI or the authenticated GitHub API.
+
+Handle missing authentication gracefully.
+
+Never attempt a production deployment as part of evidence generation.
+
+Do not trigger Terraform apply, destroy or production deployment automatically.
+
+H. Deployment readiness classification
+
+Use these statuses:
+
+NOT CONFIGURED
+CONFIGURED
+CI VERIFIED
+DOCKER PUBLISHED
+DEPLOYMENT EXECUTED
+RUNTIME VERIFIED
+PRODUCTION DEPLOYED
+
+Only assign statuses supported by actual GitHub and runtime evidence.
+
+A green Docker build must never be reported as a successful application deployment.
+
+Include this workstream in the final Phase 15 HTML report.

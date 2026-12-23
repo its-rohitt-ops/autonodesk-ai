@@ -78,15 +78,17 @@ predictable and easy to debug.
 
 ---
 
-## The Tracing Seam (Built for Future Phase 10-6)
+## The Tracing Seam (Built in Phase 10-2, Switched On in Phase 10-6)
 
-Every station has a **tracing slot** — a placeholder that today does nothing visible but
-is ready to be connected to a full observability system in a later phase. Think of it as
-a recording camera that is installed but not yet turned on. When phase 10-6 activates it,
-every action at every station will be logged with timing and details.
+Every station has a **tracing slot** — a recording camera installed in a fixed
+place in the code. When Phase 10-2 was built, the camera was installed but not
+yet connected to a recording system. Phase 10-6 then connected it: the camera now
+records every action at every station into the `workflow_events` table, with timing
+and details, so a support agent can inspect each step of a ticket later.
 
-This "seam" design means we can add full system monitoring later without rewriting any
-of the stations we built today.
+This "seam" design meant Phase 10-6 could switch the recording on **without
+rewriting any of the stations** — the stations already reported through the slot,
+and only the recording part behind it changed.
 
 ---
 
@@ -109,12 +111,13 @@ All of this happens in about 2 seconds, without a human needing to read the firs
 ## What We Did NOT Build Here (and Why)
 
 We did not build the actual system that sends emails, issues refunds or talks to
-external services. Those are "mocked" — represented by simple stand-ins that return
-fake data. This keeps the system testable without real accounts or risks. The real
-integrations will connect in later phases.
+external services. Those stay "mocked" — represented by simple stand-ins that return
+fake data. This keeps the system testable without real accounts or risks, and is a
+v1 design decision, not a missing piece.
 
-We also did not build the human approval screen or the escalation process — those
-come later. Here we focused only on the first three stations of the pipeline.
+We also did not build the human approval screen or the escalation process in this
+phase — those came later, in Phase 11 (approval and escalation) and Phase 13
+(the ticket screen). Here we focused only on the first three stations of the pipeline.
 
 ---
 
@@ -124,7 +127,7 @@ come later. Here we focused only on the first three stations of the pipeline.
 |------|---------------|
 | `agents/nodes/__init__.py` | The list of all 12 stations across all phases and the contract they follow |
 | `agents/nodes/supervisor.py` | The three Supervisor stations described above |
-| `agents/nodes/tracing.py` | The recording-camera seam (inactive, ready for phase 10-6) |
+| `agents/nodes/tracing.py` | The recording-camera seam — active since Phase 10-6 (`DbTracer` writes `workflow_events`) |
 | `backend/tests/workflow/test_nodes_supervisor.py` | 31 automated tests proving these stations work correctly |
 
 ---
