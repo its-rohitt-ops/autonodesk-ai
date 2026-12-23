@@ -1,0 +1,66 @@
+# Kubernetes — Redis for short-term memory (P14-4, CLAUDE.md §8 / N8).
+#
+# Single-instance Redis mirroring the compose `redis` service. StatefulSet
+# + headless Service so the backend connects at redis://redis:6379/0.
+# Production deployments should use a managed Redis instead.
+apiVersion: v1
+kind: Service
+metadata:
+  name: redis
+  labels:
+    app: clouddesk
+    component: redis
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app: clouddesk
+    component: redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: redis
+  labels:
+    app: clouddesk
+    component: redis
+spec:
+  replicas: 1
+  serviceName: redis
+  selector:
+    matchLabels:
+      app: clouddesk
+      component: redis
+  template:
+    metadata:
+      labels:
+        app: clouddesk
+        component: redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          ports:
+            - containerPort: 6379
+          args: ["--appendonly", "yes"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 1Gi

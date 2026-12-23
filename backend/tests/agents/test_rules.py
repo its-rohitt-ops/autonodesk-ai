@@ -68,7 +68,7 @@ class TestRuleCategory:
             (DISPUTED_CHARGE, Category.BILLING),
             (GDPR_ERASURE, Category.ACCOUNT),
             (BREACH, Category.SECURITY),
-            (VANISHED_FILES, Category.OTHER),  # files gone: grey area for the model
+            (VANISHED_FILES, Category.WORKSPACE_PERMISSIONS),  # files gone from a folder: workspace access
             (DARK_MODE, Category.FEATURE_REQUEST),
             ("API returns 429 Too Many Requests on nightly sync", Category.API_FAILURE),
             ("Uploads fail: storage quota exceeded", Category.STORAGE_QUOTA),

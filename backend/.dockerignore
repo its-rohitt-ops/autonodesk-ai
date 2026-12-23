@@ -1,0 +1,30 @@
+# Build context is the repo root — exclude everything the backend image does
+# not need so layers stay small and secrets never enter the build.
+.git/
+.venv/
+venv/
+node_modules/
+frontend/
+docs/
+database/
+deployment/
+internal/
+tests/
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.env
+.env.*
+!.env.example
+*.log
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -32,7 +32,6 @@ from backend.app.core.database import get_sync_engine
 from backend.app.core.security import require_role
 from backend.app.models.entities import Profile
 from backend.app.schemas.common import Category, Role, Severity, TicketStatus
-from backend.app.services.workflow_service import run_workflow_background
 from backend.app.services.ticket_service import (
     TicketServiceError,
     add_reply,
@@ -49,6 +48,7 @@ from backend.app.services.ticket_service import (
     request_info,
     start_run,
 )
+from backend.app.services.workflow_service import run_workflow_background
 
 router = APIRouter(
     prefix="/api/v1/tickets",

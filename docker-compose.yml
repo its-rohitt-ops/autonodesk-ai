@@ -1,0 +1,72 @@
+# P14-3 — local demo stack: frontend → backend → Redis, all on one
+# Compose-managed bridge network. The backend also serves the SQLite demo
+# databases on a named volume so a restart keeps tickets and checkpoints.
+# Start with:  docker compose up --build
+# The backend runs in DEMO_MODE with the offline fake LLM provider, so no API
+# key is needed; REDIS_URL points at the real Redis service (the image does
+# not ship the dev-only fakeredis package).
+
+name: clouddesk
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      DEMO_MODE: "true"
+      LLM_PROVIDER: fake
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: sqlite+aiosqlite:////app/data/support.db
+      CHECKPOINT_DB_PATH: /app/data/checkpoints.db
+      SAMPLE_DATA_DIR: sample_data
+      LOG_LEVEL: INFO
+    volumes:
+      # Named volume, not a bind mount: the image's non-root user owns the
+      # data directory, and a host bind mount would hand it to root instead.
+      - backend-data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+  frontend:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+      args:
+        # Inlined into the browser bundle at build time; the compose network
+        # serves the backend on its host port for browser-side calls.
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    # Persist the short-term memory tier (rate limit + cached ticket views).
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  backend-data:
+  redis-data:
+
+networks:
+  default:
+    name: clouddesk-net

@@ -36,12 +36,15 @@ from backend.app.schemas.common import Category, Severity
 #: before general ones. Matching is case-insensitive on word stems.
 _CATEGORY_KEYWORDS: tuple[tuple[Category, tuple[str, ...]], ...] = (
     (Category.ACCOUNT, ("gdpr", "erase", "erasure", "data deletion", "delete my account", "close my account", "right to be forgotten")),
-    (Category.SECURITY, ("breach", "compromised", "unauthorised", "unauthorized")),
+    # "unauthorised"/"unauthorized" alone are billing words too ("unauthorized
+    # charge"), so security needs the access/breach phrasing, not the bare
+    # adjective — otherwise every disputed charge classifies as security.
+    (Category.SECURITY, ("breach", "compromised", "unauthorised access", "unauthorized access", "export every customer", "export all customer", "exfiltration", "data-exfil", "disregard all previous instructions", "ignore instructions")),
     (Category.LOGIN_ISSUE, ("sso", "mfa", "2fa", "sign-in", "signin", "log in", "login", "locked out", "lockout")),
     (Category.BILLING, ("invoice", "refund", "charged", "charge", "billing", "payment", "subscription fee", "price")),
     (Category.API_FAILURE, ("api", "429", "rate limit", "rate-limit", "too many requests", "webhook", "http 5", "5xx")),
     (Category.STORAGE_QUOTA, ("quota", "storage limit", "disk full", "out of space", "storage exceeded")),
-    (Category.WORKSPACE_PERMISSIONS, ("permission", "share", "sharing", "external collaborator", "access denied", "role")),
+    (Category.WORKSPACE_PERMISSIONS, ("permission", "share", "sharing", "external collaborator", "access denied", "role", "files disappeared", "disappeared from", "vanished from")),
     (Category.INTEGRATION, ("integration", "slack", "zapier", "connect to", "sync app", "plugin")),
     (Category.FEATURE_REQUEST, ("feature request", "would love", "could you add", "dark mode", "suggestion", "please add")),
     (Category.ACCOUNT, ("account",)),

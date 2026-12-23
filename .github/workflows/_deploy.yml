@@ -1,0 +1,46 @@
+# P14-4 — reusable deploy workflow. SCAFFOLD ONLY: it is callable by other
+# workflows (`workflow_call`) but no caller exists and no cloud credentials
+# are configured, so it can never run against a real account today. When a
+# cloud is chosen, add a caller workflow that passes `environment` and the
+# image URIs, and wire the deploy step to that cloud's CLI — the scaffold
+# deliberately does not guess which one.
+name: _deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: "Target environment (demo, staging, production)."
+        required: true
+        type: string
+      backend_image:
+        description: "Fully-qualified backend image URI to deploy."
+        required: true
+        type: string
+      frontend_image:
+        description: "Fully-qualified frontend image URI to deploy."
+        required: true
+        type: string
+    secrets:
+      CLOUD_CREDENTIALS:
+        description: "Cloud credentials for the target (not yet configured)."
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check whether deployment is wired up
+        run: |
+          echo "Deploy scaffold only: no caller, no credentials, nothing applied."
+          echo "environment=${{ inputs.environment }}"
+          echo "backend_image=${{ inputs.backend_image }}"
+          echo "frontend_image=${{ inputs.frontend_image }}"
+          echo "::warning::This workflow is a scaffold. Configure a cloud backend"
+          echo "::warning::and a caller workflow before expecting a real deploy."
+          exit 1
