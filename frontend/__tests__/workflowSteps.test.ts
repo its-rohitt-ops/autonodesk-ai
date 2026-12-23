@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { canDecideApproval, deriveSteps, stepProgress, WORKFLOW_STEP_DEFS } from "../lib/workflowSteps";
+import {
+  canDecideApproval,
+  canRunWorkflow,
+  deriveSteps,
+  isWorkflowBusy,
+  stepProgress,
+  WORKFLOW_STEP_DEFS,
+} from "../lib/workflowSteps";
 import type { WorkflowState } from "../lib/types";
 
 function state(overrides: Partial<WorkflowState>): WorkflowState {
@@ -67,5 +74,21 @@ describe("workflowSteps", () => {
     expect(canDecideApproval(state({ approval_status: "pending" }))).toBe(true);
     expect(canDecideApproval(state({ approval_status: "approved" }))).toBe(false);
     expect(canDecideApproval(null)).toBe(false);
+  });
+
+  it("treats queued, running and paused workflows as busy", () => {
+    expect(isWorkflowBusy(state({ status: "queued" }))).toBe(true);
+    expect(isWorkflowBusy(state({ status: "running" }))).toBe(true);
+    expect(isWorkflowBusy(state({ status: "waiting_for_approval" }))).toBe(true);
+    expect(isWorkflowBusy(state({ status: "completed" }))).toBe(false);
+    expect(isWorkflowBusy(null)).toBe(false);
+  });
+
+  it("offers Run only for an open ticket with an idle workflow", () => {
+    expect(canRunWorkflow({ status: "new" }, null)).toBe(true);
+    expect(canRunWorkflow({ status: "new" }, state({ status: "running" }))).toBe(false);
+    expect(canRunWorkflow({ status: "resolved" }, null)).toBe(false);
+    expect(canRunWorkflow({ status: "closed" }, null)).toBe(false);
+    expect(canRunWorkflow(null, null)).toBe(false);
   });
 });

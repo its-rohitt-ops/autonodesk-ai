@@ -13,12 +13,14 @@ import type {
   DashboardSummary,
   DemoLoginRequest,
   DemoLoginResponse,
+  EscalationResponse,
   HealthReadyResponse,
   HealthResponse,
   KnowledgeSearchRequest,
   KnowledgeSearchResponse,
   Page,
   ReindexResponse,
+  RequestInfoResponse,
   RunResponse,
   SettingsInfo,
   TicketDetail,
@@ -151,19 +153,25 @@ export const api = {
   runTicket: (id: string) =>
     request<RunResponse>(`/api/v1/tickets/${encodeURIComponent(id)}/run`, { method: "POST" }),
   getWorkflow: (id: string) => request<WorkflowState | null>(`/api/v1/tickets/${encodeURIComponent(id)}/workflow`),
-  getEvents: (id: string) => request<WorkflowEvent[]>(`/api/v1/tickets/${encodeURIComponent(id)}/events`),
+  /** Backend wraps the list: `{events: [...]}` (tickets.py `_workflow_events_sync`). */
+  getEvents: async (id: string): Promise<WorkflowEvent[]> => {
+    const payload = await request<{ events: WorkflowEvent[] }>(
+      `/api/v1/tickets/${encodeURIComponent(id)}/events`,
+    );
+    return payload.events ?? [];
+  },
   reply: (id: string, body: string, internal = false) =>
     request<TicketMessage>(`/api/v1/tickets/${encodeURIComponent(id)}/reply`, {
       method: "POST",
       body: JSON.stringify({ body, internal }),
     }),
   requestInfo: (id: string, questions: string[]) =>
-    request<TicketMessage>(`/api/v1/tickets/${encodeURIComponent(id)}/request-info`, {
+    request<RequestInfoResponse>(`/api/v1/tickets/${encodeURIComponent(id)}/request-info`, {
       method: "POST",
       body: JSON.stringify({ questions }),
     }),
   escalateTicket: (id: string, reason: string, priority: "normal" | "urgent" = "normal") =>
-    request<unknown>(`/api/v1/tickets/${encodeURIComponent(id)}/escalate`, {
+    request<EscalationResponse>(`/api/v1/tickets/${encodeURIComponent(id)}/escalate`, {
       method: "POST",
       body: JSON.stringify({ reason, priority }),
     }),

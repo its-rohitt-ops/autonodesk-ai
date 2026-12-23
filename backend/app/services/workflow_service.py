@@ -63,6 +63,10 @@ def _jsonable(state: dict[str, Any]) -> dict[str, Any]:
     The ``__interrupt__`` key (LangGraph's pause signal) is stripped: it holds
     ``Interrupt`` objects that aren't JSON-serializable, and the presence (or
     absence) of that key is already captured by ``workflow_runs.status``.
+    Before stripping it, the pause's approval payload is lifted into plain
+    fields: ``approval_status`` / ``approval_request_id`` /
+    ``approval_request_ids`` — the gate the UI polls for (see
+    ``_interrupt_approval_payload``).
 
     Unknown objects fall back to ``str`` — the blob is for inspection, not for
     re-hydration.
@@ -75,7 +79,34 @@ def _jsonable(state: dict[str, Any]) -> dict[str, Any]:
             out[key] = value.model_dump(mode="json")
         else:
             out[key] = value
+    payload = _interrupt_approval_payload(state)
+    if payload is not None:
+        out["approval_status"] = "pending"
+        out["approval_request_ids"] = payload
+        out["approval_request_id"] = payload[0] if payload else None
     return out
+
+
+def _interrupt_approval_payload(state: dict[str, Any]) -> list[str] | None:
+    """The ``approval_request_ids`` from a ``__interrupt__`` pause, if present.
+
+    ``human_approval`` interrupts with ``{"node": ..., "ticket_id": ...,
+    "approval_request_ids": [...]}``; LangGraph wraps each pause as an
+    ``Interrupt`` whose ``value`` is that payload.  Returns ``None`` when
+    the run did not pause, and ``[]`` when it paused without gated actions
+    (the node still interrupts, but no approval row was written).
+    """
+    raw = state.get("__interrupt__")
+    if raw is None:
+        return None
+    interrupts = raw if isinstance(raw, (list, tuple)) else [raw]
+    for interrupt in interrupts:
+        value = getattr(interrupt, "value", None)
+        if isinstance(value, dict) and "approval_request_ids" in value:
+            ids = value.get("approval_request_ids")
+            if isinstance(ids, list):
+                return [str(i) for i in ids]
+    return None
 
 
 def _session_factory() -> Session:

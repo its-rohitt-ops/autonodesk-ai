@@ -58,7 +58,7 @@ from backend.app.core.security import create_access_token
 from backend.app.models.entities import Base, Customer, Ticket, WorkflowEvent, WorkflowRun
 from backend.app.schemas.common import Channel, PlanTier, Role, TicketStatus
 from backend.app.schemas.workflow import RiskAssessment
-from backend.app.services.workflow_service import run_workflow_background
+from backend.app.services.workflow_service import _finalise, _jsonable, run_workflow_background
 
 # ``get_sync_engine`` is imported **by value** into the modules that use it
 # (workflow_service, nodes, tools, api, specialists), so patching the database
@@ -343,6 +343,61 @@ class TestGraphRun:
 
 
 # ── The executor ────────────────────────────────────────────────────────────
+
+
+class TestInterruptApprovalGate:
+    """The paused run must publish its approval gate into the saved state.
+
+    The Phase 13 screen reads ``approval_status`` / ``approval_request_id``
+    from ``GET /tickets/{id}/workflow`` to show Approve/Reject.  Those
+    values live only in the LangGraph ``__interrupt__`` payload until
+    ``_jsonable`` lifts them out — before the fix, a paused run kept the
+    ``not_required`` default and the panel never appeared.
+    """
+
+    def test_jsonable_lifts_the_interrupt_payload(self) -> None:
+        from langgraph.types import Interrupt
+
+        state = {
+            "completed_nodes": ["risk_check"],
+            "__interrupt__": (
+                Interrupt(
+                    value={
+                        "node": "human_approval",
+                        "approval_request_ids": ["ap-1", "ap-2"],
+                    }
+                ),
+            ),
+        }
+        out = _jsonable(state)
+        assert "__interrupt__" not in out
+        assert out["approval_status"] == "pending"
+        assert out["approval_request_id"] == "ap-1"
+        assert out["approval_request_ids"] == ["ap-1", "ap-2"]
+
+    def test_jsonable_without_pause_is_unchanged(self) -> None:
+        assert _jsonable({"completed_nodes": []}) == {"completed_nodes": []}
+
+    def test_finalise_persists_the_pending_gate(self, engine, queued_run) -> None:
+        from langgraph.types import Interrupt
+
+        ticket_id, _reference, run_id = queued_run
+        _finalise(
+            run_id,
+            ticket_id,
+            {
+                "completed_nodes": ["risk_check"],
+                "__interrupt__": (
+                    Interrupt(value={"approval_request_ids": ["ap-1"]}),
+                ),
+            },
+            None,
+        )
+        with Session(engine) as session:
+            run = session.get(WorkflowRun, run_id)
+            assert run.status == "waiting_on_approval"
+            assert run.state["approval_status"] == "pending"
+            assert run.state["approval_request_id"] == "ap-1"
 
 
 class TestRunWorkflowBackground:
