@@ -15,7 +15,11 @@ ENV PIP_NO_CACHE_DIR=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy
 WORKDIR /app
-COPY --from=ghcr.io/astral/uv:0.5 /uv /usr/local/bin/uv
+# COPY --from=ghcr.io/astral/uv:0.5 /uv /usr/local/bin/uv
+
+# Install uv without depending on GHCR.
+RUN pip install --no-cache-dir uv==0.5.0
+
 # Install dependencies only (no project itself): the lock file plus the
 # package metadata are enough, and this layer is cached until deps change.
 COPY pyproject.toml uv.lock ./
