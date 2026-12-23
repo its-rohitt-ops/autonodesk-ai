@@ -48,3 +48,21 @@ export function stepProgress(state: WorkflowState | null | undefined): { done: n
 export function canDecideApproval(state: WorkflowState | null | undefined): boolean {
   return state?.approval_status === "pending";
 }
+
+/**
+ * True while the graph is mid-run or parked on the approval interrupt —
+ * the backend answers 409 for a second `run` in either state
+ * (`ticket_service.start_run`), so the Run button disables here.
+ */
+export function isWorkflowBusy(state: WorkflowState | null | undefined): boolean {
+  return state?.status === "queued" || state?.status === "running" || state?.status === "waiting_for_approval";
+}
+
+/** Run is offered only for an open ticket whose workflow is idle. */
+export function canRunWorkflow(
+  ticket: { status: string } | null | undefined,
+  state: WorkflowState | null | undefined,
+): boolean {
+  if (!ticket || ticket.status === "resolved" || ticket.status === "closed") return false;
+  return !isWorkflowBusy(state);
+}

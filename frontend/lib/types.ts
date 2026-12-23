@@ -365,6 +365,18 @@ export interface RunResponse {
   ticket: TicketDetail;
 }
 
+/** 201 body of POST /tickets/{id}/request-info (contract §3.6). */
+export interface RequestInfoResponse {
+  message: TicketMessage;
+  ticket: TicketDetail;
+}
+
+/** 201 body of POST /tickets/{id}/escalate (contract §3.7). */
+export interface EscalationResponse {
+  escalation: Escalation;
+  ticket: TicketDetail;
+}
+
 /** Shaped by backend/app/api/approvals.py `_approval_summary`. */
 export interface ApprovalRequest {
   id: string;

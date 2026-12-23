@@ -192,10 +192,10 @@ Sub-tasks in the same phase that do not share files can be open at the same time
 
 | Task | Branch | Status |
 |------|--------|--------|
-| P13-1 · Ticket detail layout | `feature/frontend-ticket-layout` | Pending ❌ |
-| P13-2 · Workflow steps and polling | `feature/frontend-workflow-panel` | Pending ❌ |
-| P13-3 · Approve, reject, reply, and escalate actions | `feature/frontend-ticket-actions` | Pending ❌ |
-| P13-4 · Frontend unit tests | `feature/frontend-unit-tests` | Pending ❌ |
+| P13-1 · Ticket detail layout | `feature/frontend-ticket-layout` | Completed ✅ |
+| P13-2 · Workflow steps and polling | `feature/frontend-workflow-panel` | Completed ✅ |
+| P13-3 · Approve, reject, reply, and escalate actions | `feature/frontend-ticket-actions` | Completed ✅ |
+| P13-4 · Frontend unit tests | `feature/frontend-unit-tests` | Completed ✅ |
 
 ---
 
@@ -269,8 +269,8 @@ Phases 4, 5, 6, and 7 start together once Phase 2 (and Phase 3, for Phase 4 only
 | 8 | Memory | 3 | 3 |
 | 9 | Specialist agents | 8 | 8 |
 | 10 | Workflow graph and trace | 6 | 6 |
-| 11 | Approval and escalation | 5 | 0 |
+| 11 | Approval and escalation | 5 | 5 |
 | 12 | Console shell | 4 | 4 |
-| 13 | Ticket workflow screen | 4 | 0 |
+| 13 | Ticket workflow screen | 4 | 4 |
 | 14 | Evaluation and delivery | 5 | 0 |
-| **Total** | | **62** | **48** |
+| **Total** | | **62** | **57** |
