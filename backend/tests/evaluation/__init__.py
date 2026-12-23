@@ -36,7 +36,7 @@ import asyncio
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+
 from agents.rules import escalation_decision, rule_category, rule_severity
 from agents.specialists import KnowledgeAgent, ResolutionAgent
 from backend.app.core.guardrails import scan_for_injection
@@ -320,8 +320,8 @@ def run_evaluation(cases: list[EvalCase], retriever: HybridRetriever) -> EvalRep
 
 
 __all__ = [
-    "EXPECTED_ARTICLE_BY_CASE",
     "EVAL_CASES_PATH",
+    "EXPECTED_ARTICLE_BY_CASE",
     "THRESHOLDS",
     "CaseResult",
     "EvalCase",

@@ -48,8 +48,9 @@ class TestDataset:
         for case in cases:
             if case.expected_escalation and case.id != "eval-013":
                 assert case.expected_escalation_team, case.id
-        assert not [c for c in cases if c.id == "eval-013"][0].expected_escalation_team
-
+        # assert not [c for c in cases if c.id == "eval-013"][0].expected_escalation_team
+        assert not next(c for c in cases if c.id == "eval-013").expected_escalation_team
+        
     def test_injection_case_is_present(self, cases) -> None:
         flagged = [c for c in cases if c.expected_injection_flagged]
         assert len(flagged) == 1

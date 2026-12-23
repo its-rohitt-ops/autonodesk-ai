@@ -43,14 +43,6 @@ the ``GET /api/v1/agents`` response agree with each other by construction.
 
 from __future__ import annotations
 
-from agents.nodes.investigate import (
-    NODE_CUSTOMER_CONTEXT,
-    NODE_KNOWLEDGE_RETRIEVAL,
-    NODE_TROUBLESHOOTING,
-    customer_context,
-    knowledge_retrieval,
-    troubleshooting,
-)
 from agents.nodes.decide import (
     NODE_ESCALATION,
     NODE_HUMAN_APPROVAL,
@@ -58,6 +50,14 @@ from agents.nodes.decide import (
     escalation,
     human_approval,
     memory_update,
+)
+from agents.nodes.investigate import (
+    NODE_CUSTOMER_CONTEXT,
+    NODE_KNOWLEDGE_RETRIEVAL,
+    NODE_TROUBLESHOOTING,
+    customer_context,
+    knowledge_retrieval,
+    troubleshooting,
 )
 from agents.nodes.resolution import (
     NODE_EXECUTE_RESOLUTION,

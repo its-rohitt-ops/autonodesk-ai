@@ -118,6 +118,7 @@ class TestSecretsHygiene:
         result = subprocess.run(
             ["git", "ls-files", "--error-unmatch", ".env"],
             cwd=ROOT,
+            check=False,
             capture_output=True,
             text=True,
         )
