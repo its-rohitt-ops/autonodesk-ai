@@ -1,0 +1,72 @@
+# Kubernetes — CloudDesk backend (P14-4, CLAUDE.md §8 / N8).
+#
+# Deployment + Service for the backend image (backend/Dockerfile). Mirrors
+# docker-compose.yml: the frontend reaches the backend at
+# http://backend:8000 inside the cluster namespace; a real deployment
+# injects DATABASE_URL / REDIS_URL via a Secret, never a committed value.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clouddesk-backend
+  labels:
+    app: clouddesk
+    component: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: clouddesk
+      component: backend
+  template:
+    metadata:
+      labels:
+        app: clouddesk
+        component: backend
+    spec:
+      containers:
+        - name: backend
+          image: clouddesk-backend:latest # REPLACE with a registry image URI
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DEMO_MODE
+              value: "true"
+            - name: LLM_PROVIDER
+              value: fake
+            # DATABASE_URL and REDIS_URL come from a Secret in a real
+            # deployment; the SQLite defaults only work on a single pod
+            # with an emptyDir/PVC mounted at /app/data.
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  labels:
+    app: clouddesk
+    component: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: clouddesk
+    component: backend
+  ports:
+    - port: 8000
+      targetPort: 8000

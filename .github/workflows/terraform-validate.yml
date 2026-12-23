@@ -1,0 +1,36 @@
+# P14-4 — validate the Terraform scaffolds parse. `init -backend=false`
+# installs providers without touching a state backend, and `validate`
+# checks the HCL. This workflow never plans or applies: the scaffolds are
+# not wired to a real cloud account yet.
+name: terraform-validate
+
+on:
+  push:
+    branches: [development]
+    paths: ["deployment/**"]
+  pull_request:
+    branches: [development]
+    paths: ["deployment/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [deployment/aws, deployment/azure, deployment/gcp]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.9.0"
+      - name: Init (no backend)
+        working-directory: ${{ matrix.dir }}
+        run: terraform init -backend=false -input=false
+      - name: Validate
+        working-directory: ${{ matrix.dir }}
+        run: terraform validate -no-color
